@@ -463,6 +463,31 @@ table.ladtbl td b{font-weight:600}
 @media print{.rvattn{background:#fff8e6}.rv .rvhd{padding-top:0}}
 .carry{background:var(--warnbg);color:var(--fg);border-left:4px solid #d9a33a;border-radius:4px;padding:8px 10px;margin:0 0 10px;font-size:13.5px}
 #rform tr.pastdue td{background:var(--badbg)}
+.rvmeta2 .rvflags{margin-left:4px}
+.rvmeta2{margin-top:6px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rvjobs{display:flex;flex-direction:column;gap:12px;padding:16px 18px}
+.rvjob{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rvjhd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 14px;background:var(--tint);border-bottom:1px solid var(--line)}
+.rvjno{font-family:var(--f-mono);font-weight:600;font-size:16px}
+.rvjnm{margin-left:8px;font-weight:600}
+.rvjmeta{font-size:12.5px;color:var(--muted);margin-top:2px}
+.rvjh{text-align:right;line-height:1}.rvjh b{font-family:var(--f-mono);font-size:20px;font-weight:500}.rvjh span{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.rvli{display:flex;gap:10px;align-items:baseline;padding:8px 14px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.45}
+.rvjhd+.rvli{border-top:0}
+.rvli.attn{background:var(--warnbg)}
+.rvtag{flex:0 0 96px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.rvli.attn .rvtag{color:var(--warn)}
+.rvtx{flex:1;min-width:0;overflow-wrap:anywhere}
+.rvk{font-size:12px;color:var(--muted)}
+.rvnote{color:var(--muted)}
+.rvok{color:var(--ok);font-weight:600}
+.rvother{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:0 18px 16px}
+.rvoc{border:1px solid var(--line);border-radius:8px;padding:10px 0 4px}
+.rvoc.attn{background:var(--warnbg)}
+.rvoc h4{margin:0 14px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rvoc .rvli{border-top:0;padding:4px 14px}
+@media (max-width:720px){.rvjobs{padding:12px}.rvli{flex-direction:column;gap:2px;padding:8px 12px}.rvtag{flex:none}.rvother{padding:0 12px 12px}}
+@media print{.rvjob,.rvoc{break-inside:avoid}.rvli.attn,.rvoc.attn{background:#fff8e6}}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
 .subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
 .subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -899,34 +924,55 @@ const jobNameOf=no=>{const nm=String(st.jobs[jobKey(no)]?.name||'').trim();retur
 function jobLabel(no){const nm=jobNameOf(no);return nm?`${no} · ${nm}`:String(no||'')}
 function cell(c,v){if(v==null||v==='')return'';if(v==='Josh')v='VDC Manager';if(c.k==='details'&&typeof v==='string'&&false)return'';if(c.t==='job')return esc(jobLabel(v));if(c.t==='date')return esc(fmtShort(v));return esc(v)}
 const RV_ATTN=['requests','rfis','updates','equipment','ot','open'];
+const RV_LBL={work:'Worked on',layout:'Laid out',setup:'Control',updates:'On the job',requests:'Needs',material:'Material',asbuilts:'As-built',ahead:'Coming up',issued:'Issued',clashes:'Coordination',rfis:'RFI',meetings:'Meeting',fieldnotes:'Notes',docs:'Files',files:'Files',progress:'Progress',summary:'Done this week',open:'Open item'};
 function reportHtml(r,onlyJob){const c=S[r.team]?.[r.kind];if(!c)return'<div class="sheet"><div class="empty">Unknown report type</div></div>';
   const fmtT=t=>{if(!t)return'';const [H,M]=String(t).split(':').map(Number);if(isNaN(H))return t;return `${(H%12)||12}:${String(M||0).padStart(2,'0')} ${H<12?'AM':'PM'}`};
   const when=d=>esc(new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
-  const secVal=s=>{const v0=r.secs?.[s.k]||{};return onlyJob&&s.cols?.some(x=>x.k==='job')?{...v0,rows:(v0.rows||[]).filter(x=>x.job===onlyJob)}:v0};
-  const realRows=v=>(v.rows||[]).filter(x=>x&&Object.values(x).some(y=>y!==''&&y!=null&&y!==false));
-  const filled=c.secs.map(s=>{const v=secVal(s);const rows=s.type==='grid'?realRows(v):[];const fv=(s.fields||[]).filter(f=>v.fields?.[f.k]!=null&&v.fields[f.k]!==''&&v.fields[f.k]!=='No');
-    const hasChecks=s.type==='checks';return{s,v,rows,fv,has:rows.length||fv.length||hasChecks}});
-  const body=x=>{const {s,v,rows,fv}=x;let b='';
-    if(s.type==='grid'&&rows.length){const cols=s.cols.filter(col=>rows.some(row=>row[col.k]!==''&&row[col.k]!=null));
-      b+=`<div class="tbl rvt"><table><thead><tr>${cols.map(col=>`<th>${esc(col.l)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${cols.map(col=>`<td class="${col.t==='num'?'num':''}">${col.k==='job'?`<span class="mono">${esc(row.job||'')}</span>${jobNameOf(row.job)?`<span class="muted rvjn"> ${esc(jobNameOf(row.job))}</span>`:''}`:cell(col,row[col.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
-    if(s.type==='checks'){const miss=s.items.filter((it,i)=>!v.checks?.[i]);b+=miss.length?`<div class="rvchk"><b class="duebad">${miss.length} of ${s.items.length} not checked:</b><ul>${miss.map(it=>`<li>${esc(it)}</li>`).join('')}</ul></div>`:`<div class="rvchk ok">✓ All ${s.items.length} checks done</div>`}
-    if(fv.length)b+=`<dl class="rvdl">${fv.map(f=>`<div${f.full?' class="full"':''}><dt>${esc(f.l)}</dt><dd>${cell(f,v.fields[f.k])}</dd></div>`).join('')}</dl>`;
-    return b};
-  const sec=(x,attn)=>`<section class="rvsec${attn?' attn':''}" data-sec="${x.s.k}"><h3>${esc(x.s.title)}${x.rows.length>1?` <span class="rvn">${x.rows.length}</span>`:''}</h3>${body(x)}</section>`;
-  const attn=filled.filter(x=>x.has&&RV_ATTN.includes(x.s.k)&&x.s.type!=='checks');
-  const main=filled.filter(x=>x.has&&!RV_ATTN.includes(x.s.k));
-  const empty=filled.filter(x=>!x.has);
-  const jobs=[...new Set((r.jobs||[]).filter(j=>!onlyJob||j===onlyJob))];
-  const flags=attn.map(x=>{const nn=x.rows.length;const lbl={requests:'request',rfis:'RFI',updates:'job update',open:'open item'}[x.s.k];return lbl&&nn?`${nn} ${lbl}${nn>1?'s':''}`:x.s.k==='equipment'?'equipment note':x.s.k==='ot'?'OT / time off':''}).filter(Boolean);
-  const hd=r.head||{};const times=hd.start||hd.end?`${fmtT(hd.start)||'?'} – ${fmtT(hd.end)||'?'}`:'';
-  const extraHead=c.header.filter(h=>h.k!=='start'&&h.k!=='end'&&hd[h.k]).map(h=>`<span><b>${esc(h.l)}:</b> ${esc(hd[h.k])}</span>`).join('');
+  const dS=d=>{const x=parseD(d);return isNaN(x)?esc(d):esc(`${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}`)};
+  const live=x=>x&&Object.entries(x).some(([k,y])=>k!=='job'&&y!==''&&y!=null&&y!==false);
+  const hs=hoursSec(c);const hd=r.head||{};
+  const stCls=v=>/at risk|open|problem|conflict|missing|skipped|needed|running low|on hold/i.test(v)?'new':/done|complete|resolved|answered|on track|used|yes/i.test(v)?'rev':'lock';
+  /* one readable line per row */
+  const line=(s,row)=>{const parts=[];let main='';const tail=[];
+    s.cols.forEach(col=>{if(col.k==='job')return;const v=row[col.k];if(v===''||v==null||v===false)return;
+      if(col.k==='status'||(col.t==='sel'&&/status|used or needed|type/i.test(col.l)&&col.k!=='del'))parts.push(`<span class="pill ${stCls(v)}">${esc(v)}</span>`);
+      else if(col.t==='date')tail.push(`<span class="rvk">${esc(col.l.replace(/ \/ finish/i,''))}</span> ${dS(v)}`);
+      else if(col.t==='num')tail.push(`<b>${esc(v)}</b> <span class="rvk">${esc(col.l.replace(/approx\.\s*/i,'').toLowerCase())}</span>`);
+      else if(col.t==='yn')tail.push(`<span class="rvk">${esc(col.l)}</span> ${esc(v)}`);
+      else if(/notes|details/i.test(col.k)||col.t==='area')tail.push(`<span class="rvnote">${esc(v)}</span>`);
+      else if(!main)main=`<b>${esc(v)}</b>`;else tail.push(esc(v))});
+    return `${main}${tail.length?(main?' · ':'')+tail.join(' · '):''}${parts.length?' '+parts.join(' '):''}`};
+  /* group everything by job */
+  const jobs=new Map();const addJ=j=>{if(!jobs.has(j))jobs.set(j,{hrs:[],items:[]});return jobs.get(j)};
+  (r.secs?.[hs.k]?.rows||[]).filter(x=>x&&x.job).forEach(x=>addJ(x.job).hrs.push(x));
+  const other=[];const empty=[];const flags={};
+  c.secs.forEach(s=>{if(s===hs)return;const v=r.secs?.[s.k]||{};
+    if(s.type==='grid'&&s.cols.some(x=>x.k==='job')){const rows=(v.rows||[]).filter(live);if(!rows.length){empty.push(s.title);return}
+      rows.forEach(row=>{addJ(row.job||'').items.push({s,row,attn:RV_ATTN.includes(s.k)});if(RV_ATTN.includes(s.k))flags[s.k]=(flags[s.k]||0)+1})}
+    else if(s.type==='grid'){const rows=(v.rows||[]).filter(live);if(rows.length)other.push({s,html:rows.map(row=>`<div class="rvli">${line(s,row)}</div>`).join('')});else empty.push(s.title)}
+    else if(s.type==='checks'){const miss=s.items.filter((it,i)=>!v.checks?.[i]);other.push({s,html:miss.length?`<div class="rvli"><b class="duebad">${miss.length} of ${s.items.length} not checked:</b> ${miss.map(esc).join('; ')}</div>`:`<div class="rvli rvok">✓ All ${s.items.length} checks done</div>`})}
+    if(s.fields){const fv=s.fields.filter(f=>v.fields?.[f.k]!=null&&v.fields[f.k]!==''&&v.fields[f.k]!=='No');
+      if(fv.length){other.push({s,attn:RV_ATTN.includes(s.k),html:fv.map(f=>`<div class="rvli"><span class="rvk">${esc(f.l)}</span> ${cell(f,v.fields[f.k])}</div>`).join('')});if(RV_ATTN.includes(s.k))flags[s.k]=1}
+      else if(s.type==='fields')empty.push(s.title)}});
+  const jobKeys=[...jobs.keys()].filter(j=>!onlyJob||j===onlyJob).sort((a,b)=>!a?1:!b?-1:(jobs.get(b).hrs.reduce((t,x)=>t+n(x.hours),0)-jobs.get(a).hrs.reduce((t,x)=>t+n(x.hours),0)));
+  const ord=['work','layout','progress','summary','issued','setup','clashes','meetings','fieldnotes','asbuilts','material','updates','open','rfis','requests','ahead'];
+  const jobCard=j=>{const g=jobs.get(j);const h=r1(g.hrs.reduce((t,x)=>t+n(x.hours),0));const nm=j?jobNameOf(j):'';
+    const meta=g.hrs.map(x=>[x.po&&!/^n\/?a$/i.test(x.po)?'PO '+x.po:'',x.foreman?'Foreman '+x.foreman:'',...(hs.days||[]).map(dd=>x[dd.k]?`${dd.l} ${x[dd.k]}`:'')].filter(Boolean).join(' · ')).filter(Boolean);
+    const items=g.items.slice().sort((a,b)=>ord.indexOf(a.s.k)-ord.indexOf(b.s.k));
+    const attn=items.filter(x=>x.attn),rest=items.filter(x=>!x.attn);
+    const li=x=>`<div class="rvli${x.attn?' attn':''}"><span class="rvtag">${esc(RV_LBL[x.s.k]||x.s.title)}</span><span class="rvtx">${line(x.s,x.row)}</span></div>`;
+    return `<div class="rvjob"><div class="rvjhd"><div><span class="rvjno">${j?esc(j):'No job listed'}</span>${nm?`<span class="rvjnm">${esc(nm)}</span>`:''}${meta.length?`<div class="rvjmeta">${meta.map(esc).join(' · ')}</div>`:''}</div>${g.hrs.length?`<div class="rvjh"><b>${h}</b><span>hrs</span></div>`:j&&r.kind==='daily'?'<span class="pill bad" title="Work was logged on this job but no hours were put to it">No hours logged</span>':''}</div>
+      ${attn.map(li).join('')}${rest.map(li).join('')}${!items.length?'<div class="rvli muted">Hours only. Nothing else logged for this job.</div>':''}</div>`};
+  const flagTxt=Object.entries(flags).map(([k,nn])=>({requests:`${nn} request${nn>1?'s':''}`,rfis:`${nn} RFI${nn>1?'s':''}`,updates:`${nn} job issue${nn>1?'s':''}`,open:`${nn} open item${nn>1?'s':''}`,equipment:'equipment note',ot:'OT / time off'}[k])).filter(Boolean);
+  const times=hd.start||hd.end?`${fmtT(hd.start)||'?'} – ${fmtT(hd.end)||'?'}`:'';
+  const extra=c.header.filter(h=>h.k!=='start'&&h.k!=='end'&&hd[h.k]).map(h=>`${esc(h.l.replace(/ #$/,''))} ${esc(hd[h.k])}`);
   return `<div class="sheet ro rv"><div class="rvhd"><div class="rvtitle"><h2>${esc(r.name||'Team member')} <span class="rvdate"><span class="rvdot">· </span>${esc(fmtD(r.date))}</span></h2>
-     <div class="rvmeta"><span class="pill ${r.team==='bim'?'bim':'lay'}">${S[r.team].short}</span> ${esc(c.title)}${r.kind==='weekly'?' (week ending)':''}${r.submittedAt?` · sent ${when(r.submittedAt)}`:''}${r.submittedAt?(r.reviewed?' <span class="pill rev">Reviewed</span>':' <span class="pill new">Not reviewed</span>'):''}${r.editedAt?` <span class="pill edited" title="Changed by the sender after it was first sent">Edited ${when(r.editedAt)}</span>`:''}</div></div>
-     <div class="rvstats"><div><b>${r.hours||0}</b><span>hours</span></div>${times?`<div><b class="rvsm">${esc(times)}</b><span>shift</span></div>`:''}</div></div>
-    ${jobs.length||extraHead||flags.length?`<div class="rvstrip">${jobs.map(j=>`<span class="ljob">${esc(j)}${jobNameOf(j)?' · '+esc(jobNameOf(j)):''}</span>`).join('')}${extraHead}${flags.length?`<span class="rvflags">${flags.map(f=>`<span class="pill new">${esc(f)}</span>`).join(' ')}</span>`:''}</div>`:''}
-    ${attn.length?`<div class="rvattn"><div class="rvattnhd">Needs attention</div>${attn.map(x=>sec(x,true)).join('')}</div>`:''}
-    ${main.map(x=>sec(x,false)).join('')}
-    ${empty.length?`<p class="rvempty">Nothing entered for: ${empty.map(x=>esc(x.s.title)).join(' · ')}</p>`:''}</div>`}
+     <div class="rvmeta"><span class="pill ${r.team==='bim'?'bim':'lay'}">${S[r.team].short}</span> ${esc(c.title)}${r.submittedAt?` · sent ${when(r.submittedAt)}`:''}${r.submittedAt?(r.reviewed?' <span class="pill rev">Reviewed</span>':' <span class="pill new">Not reviewed</span>'):''}${r.editedAt?` <span class="pill edited" title="Changed by the sender after it was first sent">Edited ${when(r.editedAt)}</span>`:''}</div>
+     ${times||extra.length||flagTxt.length?`<div class="rvmeta2">${[times?'Shift '+esc(times):'',...extra].filter(Boolean).join(' · ')}${flagTxt.length?` <span class="rvflags">${flagTxt.map(f=>`<span class="pill new">${esc(f)}</span>`).join(' ')}</span>`:''}</div>`:''}</div>
+     <div class="rvstats"><div><b>${r.hours||0}</b><span>hours</span></div></div></div>
+    <div class="rvjobs">${jobKeys.map(jobCard).join('')}</div>
+    ${other.length&&!onlyJob?`<div class="rvother">${other.map(o=>`<div class="rvoc${o.attn?' attn':''}"><h4>${esc(o.s.title)}</h4>${o.html}</div>`).join('')}</div>`:''}
+    ${empty.length&&!onlyJob?`<p class="rvempty">Nothing entered for: ${empty.map(esc).join(' · ')}</p>`:''}</div>`}
 
 /* ---------- data helpers ---------- */
 function allReports(){return st.reports}
