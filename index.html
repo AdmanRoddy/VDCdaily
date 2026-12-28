@@ -450,6 +450,7 @@ table.ladtbl td b{font-weight:600}
 .rvt{border:0}
 .rvt table{border-collapse:collapse;width:100%;font-size:14px}
 .rvt thead th{background:none;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:4px 10px 6px 0;border-bottom:1px solid var(--line)}
+.rvt td.num{text-align:left;font-family:var(--f-mono)}
 .rvt td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .rvt tbody tr:last-child td{border-bottom:0}
 .rvattn .rvt thead th,.rvattn .rvt td{border-bottom-color:#ecd59c}
@@ -867,7 +868,8 @@ function jobForm(E,done){const existing=!!E.jobNo;
     try{const {error}=await sb.from('vdc_jobs').upsert({job_no:no,name:doc.name,pm:doc.pm,gc:doc.gc,location:doc.location,active:doc.active,pos:doc.pos,updated_at:doc.updatedAt});if(error)throw error;st.jobs[key]=doc;toast('Job saved');close(no)}catch(e){$('#jSave').disabled=false;toast('Couldn’t save the job. Check your connection and try again.')}}}
 
 /* ---------- read-only report ---------- */
-function jobLabel(no){const j=st.jobs[jobKey(no)];return j?`${no} · ${j.name||''}`:String(no||'')}
+const jobNameOf=no=>{const nm=String(st.jobs[jobKey(no)]?.name||'').trim();return nm&&nm.toLowerCase()!==String(no||'').trim().toLowerCase()?nm:''};
+function jobLabel(no){const nm=jobNameOf(no);return nm?`${no} · ${nm}`:String(no||'')}
 function cell(c,v){if(v==null||v==='')return'';if(v==='Josh')v='VDC Manager';if(c.k==='details'&&typeof v==='string'&&false)return'';if(c.t==='job')return esc(jobLabel(v));if(c.t==='date')return esc(fmtShort(v));return esc(v)}
 const RV_ATTN=['requests','rfis','updates','equipment','ot','open'];
 function reportHtml(r,onlyJob){const c=S[r.team]?.[r.kind];if(!c)return'<div class="sheet"><div class="empty">Unknown report type</div></div>';
@@ -879,7 +881,7 @@ function reportHtml(r,onlyJob){const c=S[r.team]?.[r.kind];if(!c)return'<div cla
     const hasChecks=s.type==='checks';return{s,v,rows,fv,has:rows.length||fv.length||hasChecks}});
   const body=x=>{const {s,v,rows,fv}=x;let b='';
     if(s.type==='grid'&&rows.length){const cols=s.cols.filter(col=>rows.some(row=>row[col.k]!==''&&row[col.k]!=null));
-      b+=`<div class="tbl rvt"><table><thead><tr>${cols.map(col=>`<th>${esc(col.l)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${cols.map(col=>`<td class="${col.t==='num'?'num':''}">${col.k==='job'?`<span class="mono">${esc(row.job||'')}</span>${st.jobs[jobKey(row.job)]?.name?`<span class="muted rvjn"> ${esc(st.jobs[jobKey(row.job)].name)}</span>`:''}`:cell(col,row[col.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+      b+=`<div class="tbl rvt"><table><thead><tr>${cols.map(col=>`<th>${esc(col.l)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${cols.map(col=>`<td class="${col.t==='num'?'num':''}">${col.k==='job'?`<span class="mono">${esc(row.job||'')}</span>${jobNameOf(row.job)?`<span class="muted rvjn"> ${esc(jobNameOf(row.job))}</span>`:''}`:cell(col,row[col.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
     if(s.type==='checks'){const miss=s.items.filter((it,i)=>!v.checks?.[i]);b+=miss.length?`<div class="rvchk"><b class="duebad">${miss.length} of ${s.items.length} not checked:</b><ul>${miss.map(it=>`<li>${esc(it)}</li>`).join('')}</ul></div>`:`<div class="rvchk ok">✓ All ${s.items.length} checks done</div>`}
     if(fv.length)b+=`<dl class="rvdl">${fv.map(f=>`<div${f.full?' class="full"':''}><dt>${esc(f.l)}</dt><dd>${cell(f,v.fields[f.k])}</dd></div>`).join('')}</dl>`;
     return b};
@@ -894,7 +896,7 @@ function reportHtml(r,onlyJob){const c=S[r.team]?.[r.kind];if(!c)return'<div cla
   return `<div class="sheet ro rv"><div class="rvhd"><div class="rvtitle"><h2>${esc(r.name||'Team member')} <span class="rvdate"><span class="rvdot">· </span>${esc(fmtD(r.date))}</span></h2>
      <div class="rvmeta"><span class="pill ${r.team==='bim'?'bim':'lay'}">${S[r.team].short}</span> ${esc(c.title)}${r.kind==='weekly'?' (week ending)':''}${r.submittedAt?` · sent ${when(r.submittedAt)}`:''}${r.submittedAt?(r.reviewed?' <span class="pill rev">Reviewed</span>':' <span class="pill new">Not reviewed</span>'):''}${r.editedAt?` <span class="pill edited" title="Changed by the sender after it was first sent">Edited ${when(r.editedAt)}</span>`:''}</div></div>
      <div class="rvstats"><div><b>${r.hours||0}</b><span>hours</span></div>${times?`<div><b class="rvsm">${esc(times)}</b><span>shift</span></div>`:''}</div></div>
-    ${jobs.length||extraHead||flags.length?`<div class="rvstrip">${jobs.map(j=>`<span class="ljob">${esc(j)}${st.jobs[jobKey(j)]?.name?' · '+esc(st.jobs[jobKey(j)].name):''}</span>`).join('')}${extraHead}${flags.length?`<span class="rvflags">${flags.map(f=>`<span class="pill new">${esc(f)}</span>`).join(' ')}</span>`:''}</div>`:''}
+    ${jobs.length||extraHead||flags.length?`<div class="rvstrip">${jobs.map(j=>`<span class="ljob">${esc(j)}${jobNameOf(j)?' · '+esc(jobNameOf(j)):''}</span>`).join('')}${extraHead}${flags.length?`<span class="rvflags">${flags.map(f=>`<span class="pill new">${esc(f)}</span>`).join(' ')}</span>`:''}</div>`:''}
     ${attn.length?`<div class="rvattn"><div class="rvattnhd">Needs attention</div>${attn.map(x=>sec(x,true)).join('')}</div>`:''}
     ${main.map(x=>sec(x,false)).join('')}
     ${empty.length?`<p class="rvempty">Nothing entered for: ${empty.map(x=>esc(x.s.title)).join(' · ')}</p>`:''}</div>`}
