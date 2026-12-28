@@ -364,6 +364,35 @@ table.lagrid .laX{position:absolute}
 .lacols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .lacols h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .lacols ul{margin:0;padding-left:16px;font-size:13px}.lacols li{margin:2px 0}.lacols p{margin:0;font-size:13px}
+.lad{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px 26px;margin-bottom:16px}
+.ladhead{display:flex;align-items:center;gap:20px;border-bottom:3px solid var(--red);padding-bottom:12px;margin-bottom:14px}
+.ladhead img{height:58px;width:auto}
+.ladtitle{margin-left:auto;text-align:right}
+.ladtitle h1{margin:0;font-family:var(--f-display);font-size:28px;color:var(--navy)}
+.ladtitle p{margin:4px 0 0;color:var(--muted);font-size:13px}
+h2.ladjob{display:flex;align-items:center;gap:8px;font-size:17px;margin:18px 0 6px;color:var(--fg)}
+h2.ladjob .sq{width:13px;height:13px;flex:none}
+h2.ladjob small{font-weight:400;font-size:12.5px;color:var(--muted)}
+table.ladtbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.ladtbl.items{table-layout:fixed}
+table.ladtbl.items th:nth-child(1){width:27%}table.ladtbl.items th:nth-child(2){width:7%}table.ladtbl.items th:nth-child(3){width:12%}
+table.ladtbl.items th:nth-child(4),table.ladtbl.items th:nth-child(5){width:10%}table.ladtbl.items th:nth-child(6){width:11%}table.ladtbl.items th:nth-child(8){width:34px}
+table.ladtbl.off{table-layout:fixed}table.ladtbl.off th:nth-child(1){width:27%}table.ladtbl.off th:nth-child(2){width:7%}table.ladtbl.off th:nth-child(3),table.ladtbl.off th:nth-child(4){width:16%}
+@media screen and (max-width:720px){table.ladtbl.items,table.ladtbl.off{table-layout:auto}}
+table.ladtbl thead th{background:var(--navy);color:#fff;text-align:left;font-weight:700;padding:6px 8px;font-size:12px;letter-spacing:0;text-transform:none}
+table.ladtbl td{padding:6px 8px;border:0;vertical-align:top}
+table.ladtbl tbody tr:nth-child(even) td{background:hsl(215 25% 50% / .06)}
+table.ladtbl tr.late td{background:#fde7e7!important}
+table.ladtbl tr.now td{background:#fdf3dc!important}
+table.ladtbl tr.nodate td{color:var(--muted)}
+table.ladtbl tr.hid{opacity:.45}
+table.ladtbl td b{font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) table.ladtbl tr.late td{background:#4a1f22!important}:root:not([data-theme="light"]) table.ladtbl tr.now td{background:#433414!important}}
+.laX2{border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0 4px;border-radius:4px}.laX2:hover{background:var(--tint);color:var(--fg)}
+.ladfoot{margin-top:18px;font-size:11px;font-weight:600;color:var(--muted)}
+.ladnotes div{border-bottom:1px solid var(--line);height:28px}
+@media print{.lad{border:0;padding:0;margin:0;border-radius:0;background:#fff}table.ladtbl{font-size:10.5px}table.ladtbl thead th{font-size:10px}table.ladtbl tr{break-inside:avoid}h2.ladjob{break-after:avoid;font-size:14px}.ladhead img{height:52px}}
+@media (max-width:720px){.lad{padding:14px}.ladhead{flex-wrap:wrap}.ladtitle{margin-left:0;text-align:left}.ladtitle h1{font-size:22px}}
 .la-list{display:none}
 .lali{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
 .lali .laicon{margin-top:2px}.ladate{text-align:right;font-size:13px;white-space:nowrap}
@@ -1746,7 +1775,8 @@ function viewThread(v,t){const msgs=st.thMsgs[t.id];if(!msgs){v.innerHTML=`<div 
 
 
 /* ---------- 3-WEEK LOOK-AHEAD (VDC Manager): built from the dailies/weeklies, tasks, and time off; prints for the Monday shakedown ---------- */
-st.la=st.la||{at:'',team:'',job:'',who:'',hidden:false};
+st.la=st.la||{at:'',team:'',job:'',who:'',hidden:false,people:false};
+const LA_PAGE_CSS='@page{size:letter landscape;margin:.45in .5in}@media print{.topbar,.rail,nav.tabs{display:none!important}}';
 const LA_HIDE='vdc-la-hide';
 const laHidden=()=>{try{return new Set(JSON.parse(localStorage.getItem(LA_HIDE)||'[]'))}catch(e){return new Set()}};
 const laSetHidden=set=>{try{localStorage.setItem(LA_HIDE,JSON.stringify([...set].slice(-400)))}catch(e){}};
@@ -1776,92 +1806,71 @@ function laCollect(day1,last){const td=today();const items=new Map();
   if(typeof taskGroups==='function')taskGroups(st.tasks||[]).filter(g=>g.status!=='done').forEach(g=>{const k='t|'+g.key;
     items.set(k,{key:k,type:'task',team:g.t.team==='both'?'':(g.t.team||''),job:g.job||'',title:g.title,sub:g.po?'PO '+g.po:'',who:g.rows.map(r=>r.assignee_name).filter(Boolean).join(', '),uids:g.rows.map(r=>r.assignee),uid:g.rows[0]?.assignee,start:'',end:g.due||'',status:TSTAT[g.status],from:''})});
   return[...items.values()]}
-function viewAhead3(v){const _lp=document.getElementById('laPage');if(_lp)_lp.textContent='@page{size:letter landscape;margin:.35in}';const L=st.la;if(!L.at)L.at=weekStart();const day1=weekStart(L.at);const last=addDays(day1,19);const td=today();
-  const cols=[];for(let w=0;w<3;w++)for(let d=0;d<6;d++)cols.push(addDays(day1,w*7+d));
-  const colOf=d=>{if(!d)return-1;let x=parseD(d).getDay()===0?addDays(d,-1):d;return cols.indexOf(x)};
-  const hidden=laHidden();
-  const mem=(st.members||[]).filter(m=>m.active&&m.role!=='admin');
+function viewAhead3(v){const _lp=document.getElementById('laPage');if(_lp)_lp.textContent=LA_PAGE_CSS;
+  const L=st.la;if(!L.at)L.at=weekStart();const day1=weekStart(L.at);const last=addDays(day1,19);const td=today();
+  const fS=d=>{if(!d)return'—';const x=parseD(d);return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}`};
+  const hidden=laHidden();const mem=(st.members||[]).filter(m=>m.active&&m.role!=='admin');
   const all=laCollect(day1,last).filter(x=>(!L.team||x.team===L.team||!x.team)&&(!L.job||x.job===L.job)&&(!L.who||x.uid===L.who||(x.uids||[]).includes(L.who)));
   const stale=addDays(day1,-21);
-  const shown=all.filter(x=>!((x.type==='ahead'&&x.end&&x.end<stale)||(x.type==='deliv'&&x.end<td))).filter(x=>L.hidden||!hidden.has(x.key));const nHidden=all.filter(x=>hidden.has(x.key)).length;
-  const late=x=>x.end&&x.end<day1&&x.type!=='work';
-  const inWin=x=>x.type==='work'||(x.end&&x.end<=last)||(x.start&&x.start<=last&&(!x.end||x.end>=day1));
-  const dated=shown.filter(x=>(x.end||x.start)&&inWin(x));
-  const later=shown.filter(x=>x.end&&x.end>last&&!(x.start&&x.start<=last)&&x.type!=='work');
-  const undated=shown.filter(x=>!x.end&&!x.start&&x.type!=='work');
-  /* group the grid by job */
-  const byJob=new Map();dated.forEach(x=>{const k=x.job||'';(byJob.get(k)||byJob.set(k,[]).get(k)).push(x)});
-  const jobKeys=[...byJob.keys()].sort((a,b)=>!a?1:!b?-1:String(a).localeCompare(String(b),undefined,{numeric:true}));
-  const ord={work:0,task:1,ahead:2,deliv:3,need:4};
-  const off=(st.off||[]).filter(o=>o.end_date>=day1&&o.start_date<=last&&(!L.team||o.team===L.team||o.team==='both')&&(!L.who||o.user_id===L.who));
-  const offBy=new Map();off.forEach(o=>{(offBy.get(o.user_id)||offBy.set(o.user_id,{name:o.name,list:[]}).get(o.user_id)).list.push(o)});
-  const wkLbl=w=>`Week ${w+1} · ${parseD(cols[w*6]).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
-  const dayHead=`<tr class="lawk"><th colspan="3"></th><th class="late">Late</th>${[0,1,2].map(w=>`<th colspan="6">${wkLbl(w)}</th>`).join('')}<th class="later">Later</th></tr>
-    <tr class="ladays"><th class="laitem">Job / item</th><th class="lawho">Who</th><th class="last">Status</th><th class="late"></th>${cols.map(d=>{const x=parseD(d);return `<th class="${d===td?'today':''}${x.getDay()===6?' sat':''}">${'SMTWTFS'[x.getDay()]}<br>${x.getDate()}</th>`}).join('')}<th class="later"></th></tr>`;
-  const cellsFor=x=>{const ci=colOf(x.end);const s=x.start&&x.start<x.end?x.start:'';const si=s?(s<day1?0:colOf(s)):-1;
-    return cols.map((d,i)=>{let cls=d===td?'today':'';if(parseD(d).getDay()===6)cls+=' sat';let inner='';
-      if(x.type==='work'){const e2=x.end>addDays(day1,5)?x.end:addDays(day1,5);const a=x.start<day1?0:colOf(x.start),b=colOf(e2);if(a>-1&&b>-1&&i>=a&&i<=b)cls+=' lb wip'}
-      else{if(si>-1&&i>=si&&(ci===-1?true:i<ci))cls+=' lb';if(i===ci){cls+=' mk';inner=LA_TYPE[x.type].icon}}
-      return `<td class="${cls}">${inner}</td>`}).join('')};
-  const stCls=s=>s==='At risk'||s==='Overdue'?'bad':s==='Waiting on info'||s==='On hold'?'new':s==='On track'||s==='Complete'?'rev':'lock';
-  const row=x=>{const isLate=late(x);const lt=x.end>last;const hid=hidden.has(x.key);
-    return `<tr class="la-${x.type}${hid?' hid':''}"><td class="laitem"><span class="laicon t-${x.type}" title="${LA_TYPE[x.type].l}">${LA_TYPE[x.type].icon}</span>${x.team?`<span class="pill ${x.team==='bim'?'bim':'lay'}">${S[x.team]?.short||''}</span> `:''}<b>${esc(x.title)}</b>${x.sub?`<div class="muted lasub">${esc(x.sub)}</div>`:''}
-      <button class="laX noprint" data-lahide="${esc(x.key)}" title="${hid?'Show on the look-ahead':'Hide from the look-ahead'}" aria-label="${hid?'Show':'Hide'} ${esc(x.title)}">${hid?'↺':'×'}</button></td>
-      <td class="lawho">${esc(x.who)}</td><td>${x.status?`<span class="pill ${isLate?'bad':stCls(x.status)}">${esc(isLate?'Late':x.status)}</span>`:''}</td>
-      <td class="late">${isLate?`<span class="duebad">${esc(fmtShort(x.end).replace(/^\w+, /,''))}</span>`:''}</td>${cellsFor(x)}<td class="later">${lt&&x.type!=='work'?esc(fmtShort(x.end).replace(/^\w+, /,'')):''}</td></tr>`};
-  const jobHead=k=>{const j=st.jobs[jobKey(k)];return `<tr class="lajob"><td colspan="${cols.length+5}">${k?`<b>${esc(jobLabel(k))}</b>${j?.pm?` <span class="muted">· PM ${esc(j.pm)}</span>`:''}${j?.gc?` <span class="muted">· ${esc(j.gc)}</span>`:''}`:'<b>No job listed</b>'}</td></tr>`};
-  const offRows=[...offBy.values()].map(p=>`<tr class="la-off"><td class="laitem"><span class="laicon t-off">✕</span><b>${esc(p.name)}</b> <span class="muted">out</span></td><td></td><td></td><td class="late"></td>${cols.map(d=>{const o=p.list.find(o=>o.start_date<=d&&o.end_date>=d);return `<td class="${d===td?'today':''}${parseD(d).getDay()===6?' sat':''}${o?' offd':''}">${o?(o.part==='am'?'AM':o.part==='pm'?'PM':''):''}</td>`}).join('')}<td class="later"></td></tr>`).join('');
-  /* who's doing what: one card per person */
-  const prev0=addDays(day1,-7),prev1=addDays(day1,-1);
-  const crew=(mem.length?mem.map(m=>({uid:m.user_id,name:m.name,team:m.team})):people().map(p=>({uid:p.uid,name:p.name,team:[...p.teams][0]}))).filter(c=>(!L.team||c.team===L.team||c.team==='both')&&(!L.who||c.uid===L.who));
-  const cards=crew.map(c=>{const ds=allReports().filter(r=>r._uid===c.uid&&r.kind==='daily'&&r.date>=prev0&&r.date<=prev1);
-    const hrs=r1(ds.reduce((a,r)=>a+n(r.hours),0));const jobsH={};ds.forEach(r=>{const hs=hoursSec(S[r.team].daily);(r.secs?.[hs.k]?.rows||[]).forEach(x=>{if(x.job)jobsH[x.job]=r1((jobsH[x.job]||0)+n(x.hours))})});
-    const outDays=new Set();(st.off||[]).filter(o=>o.user_id===c.uid&&o.part==='full').forEach(o=>{for(let d=o.start_date;d<=o.end_date;d=addDays(d,1))outDays.add(d)});
-    const have=new Set(ds.map(r=>r.date));const miss=workdays(prev0,prev1<td?prev1:addDays(td,-1)).filter(d=>!have.has(d)&&!outDays.has(d));
-    const mine=all.filter(x=>x.uid===c.uid||(x.uids||[]).includes(c.uid));
-    const wip=mine.filter(x=>x.type==='work'),next=mine.filter(x=>(x.type==='ahead'||x.type==='task'||x.type==='deliv')&&(!x.end||x.end>=day1)&&(!x.end||x.end<=last)).sort((a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999')));
-    const lateItems=mine.filter(late);const outW=off.filter(o=>o.user_id===c.uid);
-    return `<div class="lacard"><div class="lach"><b>${esc(c.name||'Team member')}</b> <span class="pill ${c.team==='layout'?'lay':'bim'}">${TEAMN[c.team]||''}</span><span class="grow"></span><span class="mono">${hrs} hrs last week</span></div>
-      ${Object.keys(jobsH).length?`<div class="muted lasub">Last week: ${Object.entries(jobsH).sort((a,b)=>b[1]-a[1]).map(([j,h])=>`${esc(j)} (${h})`).join(', ')}</div>`:''}
-      ${miss.length?`<div class="lasub duebad">No daily: ${esc(miss.map(d=>fmtShort(d).split(',')[0]).join(', '))}</div>`:''}
-      ${outW.length?`<div class="lasub"><b>Out:</b> ${esc(outW.map(fmtRange).join('; '))}</div>`:''}
-      <div class="lacols"><div><h4>Working on</h4>${wip.length?`<ul>${wip.map(x=>`<li>${x.job?`<span class="mono">${esc(x.job)}</span> `:''}${esc(x.title)}${x.status&&x.status!=='In progress'?` <span class="pill new">${esc(x.status)}</span>`:''}</li>`).join('')}</ul>`:'<p class="muted">—</p>'}</div>
-       <div><h4>Next 3 weeks</h4>${next.length||lateItems.length?`<ul>${lateItems.map(x=>`<li class="duebad">${LA_TYPE[x.type].icon} ${esc(x.title)} · late (${esc(fmtShort(x.end))})</li>`).join('')}${next.map(x=>`<li>${LA_TYPE[x.type].icon} ${x.job?`<span class="mono">${esc(x.job)}</span> `:''}${esc(x.title)}${x.end?` · <b>${esc(fmtShort(x.end))}</b>`:''}</li>`).join('')}</ul>`:'<p class="muted">Nothing listed. Ask what’s coming.</p>'}</div></div></div>`}).join('');
-  const needs=shown.filter(x=>x.type==='need').sort((a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999')));
-  const range=`${fmtShort(day1)} – ${fmtD(addDays(day1,19))}`;
-  v.innerHTML=`<div class="la-print"><div class="sheet noprint"><div class="hd"><h2>3-Week Look-ahead</h2><span class="sub">Built from the dailies and weeklies, your tasks, and the time-off calendar. Print it for the Monday shakedown.</span></div>
-    <div class="sec"><div class="bar" style="gap:10px;flex-wrap:wrap"><button class="btn ghost sm" id="laPrev">‹ Week</button><b>${esc(range)}</b><button class="btn ghost sm" id="laNext">Week ›</button>${day1!==weekStart()?'<button class="btn ghost sm" id="laNow">This week</button>':''}<span class="grow"></span>
+  const pool=all.filter(x=>!((x.type==='ahead'&&x.end&&x.end<stale)||(x.type==='deliv'&&x.end<td)));
+  const nHidden=pool.filter(x=>hidden.has(x.key)).length;
+  const shown=pool.filter(x=>L.hidden||!hidden.has(x.key)).filter(x=>x.type==='work'||!(x.start||x.end)||((x.start||x.end)<=last));
+  const isLate=x=>x.type!=='work'&&x.end&&x.end<td;
+  const isNow=x=>x.type==='work'||(!isLate(x)&&x.start&&x.start<=td&&(!x.end||x.end>=td));
+  const rank=x=>isLate(x)?0:isNow(x)?1:(x.start||x.end)?2:3;
+  const byJob=new Map();shown.forEach(x=>{const k=x.job||'';(byJob.get(k)||byJob.set(k,[]).get(k)).push(x)});
+  const firstDate=k=>byJob.get(k).map(x=>x.start||x.end||'9999').sort()[0];
+  const jobKeys=[...byJob.keys()].sort((a,b)=>!a?1:!b?-1:firstDate(a).localeCompare(firstDate(b))||String(a).localeCompare(String(b),undefined,{numeric:true}));
+  const COLORS=['#2f6fb5','#1f9e89','#c0392b','#8e5bb5','#d98a1a','#3c8d2f','#b5476d','#55707f'];
+  const off=(st.off||[]).filter(o=>o.end_date>=day1&&o.start_date<=last&&(!L.team||o.team===L.team||o.team==='both')&&(!L.who||o.user_id===L.who)).sort((a,b)=>a.start_date.localeCompare(b.start_date));
+  const typeNote=x=>x.type==='task'?'Task'+(x.sub?' · '+x.sub:''):x.type==='need'?'Need'+(x.sub?' · '+x.sub.replace(/^From /,'from '):''):x.type==='deliv'?'Deliverable due'+(x.sub?' · '+x.sub:''):x.type==='work'?`In progress · last on a daily ${fS(x.end)}`+(x.sub?' · '+x.sub:''):x.sub;
+  const statusTxt=x=>isLate(x)?'Late':x.type==='work'?(x.status==='On hold'?'On hold':'Working now'):isNow(x)?(x.status&&x.status!=='On track'?x.status:'Underway'):!(x.start||x.end)?'Needs a date':(x.status||'');
+  const thead=`<thead><tr><th>Item</th><th>Team</th><th>Who</th><th>Start</th><th>Due / finish</th><th>Status</th><th>Note</th><th class="noprint"></th></tr></thead>`;
+  const row=x=>{const h=hidden.has(x.key);const cls=isLate(x)?'late':isNow(x)?'now':!(x.start||x.end)?'nodate':'';
+    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b></td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}</td><td>${esc(typeNote(x)||'')}</td><td class="noprint" style="text-align:right"><button class="laX2" data-lahide="${esc(x.key)}" title="${h?'Show on the look-ahead':'Hide from the look-ahead'}" aria-label="${h?'Show':'Hide'} ${esc(x.title)}">${h?'↺':'×'}</button></td></tr>`};
+  const logo=document.querySelector('.topbar .logo img')?.src||'';
+  const scope=[L.team?S[L.team].label:'BIM & Layout',L.job?jobLabel(L.job):'',L.who?(mem.find(m=>m.user_id===L.who)?.name||''):''].filter(Boolean).join(' · ');
+  /* optional who's-on-what page */
+  let pplHtml='';
+  if(L.people){const prev0=addDays(day1,-7),prev1=addDays(day1,-2);
+    const crew=(mem.length?mem.map(m=>({uid:m.user_id,name:m.name,team:m.team})):people().map(p=>({uid:p.uid,name:p.name,team:[...p.teams][0]}))).filter(c=>(!L.team||c.team===L.team||c.team==='both')&&(!L.who||c.uid===L.who));
+    pplHtml=`<div class="lad report-break"><div class="ladhead">${logo?`<img src="${logo}" alt="">`:''}<div class="ladtitle"><h1>Who’s on what</h1><p>Last week ${esc(fS(prev0))} to ${esc(fS(prev1))} and the next three weeks</p></div></div>
+     <table class="ladtbl"><thead><tr><th>Name</th><th>Team</th><th>Hours last week</th><th>Missed dailies</th><th>Working on now</th><th>Next 3 weeks</th><th>Out</th></tr></thead><tbody>${crew.map((c,i)=>{
+      const ds=allReports().filter(r=>r._uid===c.uid&&r.kind==='daily'&&r.date>=prev0&&r.date<=addDays(day1,-1));const hrs=r1(ds.reduce((a,r)=>a+n(r.hours),0));
+      const outDays=new Set();(st.off||[]).filter(o=>o.user_id===c.uid&&o.part==='full').forEach(o=>{for(let d=o.start_date;d<=o.end_date;d=addDays(d,1))outDays.add(d)});
+      const have=new Set(ds.map(r=>r.date));const miss=workdays(prev0,addDays(day1,-1)<td?addDays(day1,-3):addDays(td,-1)).filter(d=>!have.has(d)&&!outDays.has(d));
+      const mine=shown.filter(x=>x.uid===c.uid||(x.uids||[]).includes(c.uid));
+      const wip=mine.filter(x=>x.type==='work').map(x=>(x.job?x.job+' ':'')+x.title);
+      const next=mine.filter(x=>x.type!=='work'&&x.type!=='need').sort((a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999'))).map(x=>`${isLate(x)?'LATE ':''}${x.job?x.job+' ':''}${x.title}${x.end?' ('+fS(x.end)+')':''}`);
+      const o=off.filter(o=>o.user_id===c.uid).map(fmtRange);
+      return `<tr class="${i%2?'':''}"><td><b>${esc(c.name||'')}</b></td><td>${esc(TEAMN[c.team]||'')}</td><td>${hrs}</td><td>${miss.length?esc(miss.map(d=>fS(d).split(' ')[0]).join(', ')):'—'}</td><td>${wip.length?wip.map(esc).join('<br>'):'—'}</td><td>${next.length?next.map(esc).join('<br>'):'—'}</td><td>${o.length?o.map(esc).join('<br>'):'—'}</td></tr>`}).join('')}</tbody></table>
+     <div class="ladnotes"><h2 class="ladjob">Meeting notes</h2>${'<div></div>'.repeat(7)}</div></div>`}
+  v.innerHTML=`<div class="sheet noprint"><div class="hd"><h2>3-Week Look-ahead</h2><span class="sub">Built from the dailies and weeklies, your tasks, and the time-off calendar. Print it for the Monday shakedown.</span></div>
+    <div class="sec"><div class="bar" style="gap:10px;flex-wrap:wrap"><button class="btn ghost sm" id="laPrev">‹ Week</button><b>${esc(fS(day1))} – ${esc(fS(last))}</b><button class="btn ghost sm" id="laNext">Week ›</button>${day1!==weekStart()?'<button class="btn ghost sm" id="laNow">This week</button>':''}<span class="grow"></span>
       <div class="seg ruseg" role="group" aria-label="Team">${[['','Both teams'],['bim','BIM'],['layout','Layout']].map(([k,l])=>`<button data-lateam="${k}" aria-pressed="${L.team===k}">${l}</button>`).join('')}</div></div>
      <div class="fields" style="margin-top:12px"><label class="f"><span>Job</span><select id="la-job">${jobOptions(L.job,{any:'All jobs'})}</select></label>
       <label class="f"><span>Person</span><select id="la-who"><option value="">Everyone</option>${mem.map(m=>`<option value="${esc(m.user_id)}"${m.user_id===L.who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label></div>
-     <div class="bar" style="margin-top:12px;gap:10px;flex-wrap:wrap"><span class="muted" style="font-size:13px">${Object.entries(LA_TYPE).map(([k,t])=>`<span class="laicon t-${k}">${t.icon}</span> ${t.l}`).join(' &nbsp; ')} &nbsp; <span class="laicon t-off">✕</span> Out</span><span class="grow"></span>
-      ${nHidden?`<label class="chk" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="la-hid" style="width:18px;min-height:0"${L.hidden?' checked':''}> Show ${nHidden} hidden</label>`:''}
+     <div class="bar" style="margin-top:12px;gap:14px;flex-wrap:wrap">
+      <label class="chk" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="la-ppl" style="width:18px;min-height:0"${L.people?' checked':''}> Add a who’s-on-what page</label>
+      ${nHidden?`<label class="chk" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="la-hid" style="width:18px;min-height:0"${L.hidden?' checked':''}> Show ${nHidden} hidden</label>`:''}<span class="grow"></span>
       <button class="btn sm" onclick="window.print()">Print for the meeting</button></div></div></div>
-   <div class="sheet la-sheet"><div class="hd"><h2>3-Week Look-ahead</h2><span class="pill">${L.team?esc(S[L.team].label):'BIM & Layout'}${L.job?' · '+esc(L.job):''}</span><span class="sub">${esc(range)} · printed ${esc(fmtD(td))}</span></div>
-    ${dated.length||offRows?`<div class="tbl la-tbl"><table class="lagrid fit"><thead>${dayHead}</thead><tbody>
-      ${offRows?`<tr class="lajob"><td colspan="${cols.length+5}"><b>Time off</b></td></tr>${offRows}`:''}
-      ${jobKeys.map(k=>jobHead(k)+byJob.get(k).sort((a,b)=>(ord[a.type]-ord[b.type])||String(a.end||'9999').localeCompare(String(b.end||'9999'))).map(row).join('')).join('')}
-     </tbody></table></div>`:`<div class="empty">Nothing dated in these three weeks yet. As the guys fill in “Coming down the line” on their dailies (with start and due dates), it builds here.</div>`}
-    ${dated.length||off.length?`<div class="la-list">${[0,1,2].map(w=>{const a=addDays(day1,w*7),b=addDays(a,6);
-      const its=dated.filter(x=>x.type==='work'?w===0:(late(x)?w===0:(x.end>=a&&x.end<=b)||(!x.end&&x.start>=a&&x.start<=b))).sort((p,q)=>(p.type==='work'?-1:0)-(q.type==='work'?-1:0)||String(p.end).localeCompare(String(q.end)));
-      const offs=off.filter(o=>o.end_date>=a&&o.start_date<=b);
-      return `<div class="sec"><h3>${wkLbl(w)}</h3>${offs.map(o=>`<div class="lali"><span class="laicon t-off">✕</span><div><b>${esc(o.name)} out</b><div class="muted lasub">${esc(fmtRange(o))}${o.part!=='full'?' · '+(o.part==='am'?'morning':'afternoon'):''}</div></div></div>`).join('')}
-       ${its.length?its.map(x=>`<div class="lali"><span class="laicon t-${x.type}">${LA_TYPE[x.type].icon}</span><div class="grow"><b>${esc(x.title)}</b><div class="muted lasub">${[x.job?jobLabel(x.job):'',x.who].filter(Boolean).map(esc).join(' · ')}</div></div><div class="ladate">${x.type==='work'?'<span class="pill lock">Now</span>':late(x)?`<span class="pill bad">Late · ${esc(fmtShort(x.end).replace(/^\w+, /,''))}</span>`:esc(fmtShort(x.end||x.start))}${x.status&&!late(x)?`<div><span class="pill ${stCls(x.status)}">${esc(x.status)}</span></div>`:''}</div></div>`).join(''):(offs.length?'':'<p class="muted" style="margin:0">Nothing listed.</p>')}</div>`}).join('')}</div>`:''}
-    ${later.length?`<div class="sec"><h3>Beyond these 3 weeks</h3><div class="tbl"><table class="fit"><tbody>${later.sort((a,b)=>a.end.localeCompare(b.end)).map(x=>`<tr><td class="mono" style="white-space:nowrap">${esc(fmtShort(x.end))}</td><td>${LA_TYPE[x.type].icon} ${esc(x.title)}</td><td class="mono">${esc(x.job)}</td><td>${esc(x.who)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
-    ${undated.length?`<div class="sec"><h3>No date yet <span class="muted" style="font-weight:400;font-size:13px">· get a date on these in the meeting</span></h3><div class="tbl"><table class="fit"><tbody>${undated.map(x=>`<tr${hidden.has(x.key)?' class="hid"':''}><td>${LA_TYPE[x.type].icon} ${x.team?`<span class="pill ${x.team==='bim'?'bim':'lay'}">${S[x.team]?.short||''}</span> `:''}${esc(x.title)}${x.sub?` <span class="muted">· ${esc(x.sub)}</span>`:''}</td><td class="mono">${esc(x.job)}</td><td>${esc(x.who)}</td><td class="noprint" style="text-align:right"><button class="laX" data-lahide="${esc(x.key)}" aria-label="Hide">${hidden.has(x.key)?'↺':'×'}</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
-    ${needs.length?`<div class="sec"><h3>Open needs</h3><div class="tbl"><table class="fit"><thead><tr><th>Needed by</th><th>Job</th><th>Need</th><th>From</th><th>Asked by</th></tr></thead><tbody>${needs.map(x=>`<tr><td class="mono" style="white-space:nowrap${x.end&&x.end<td?';color:var(--bad);font-weight:600':''}">${esc(fmtShort(x.end))||'—'}</td><td class="mono">${esc(x.job)}</td><td>${esc(x.title)}</td><td>${esc(x.sub.replace(/^From /,''))}</td><td>${esc(x.who)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
-   </div>
-   ${cards?`<div class="sheet la-people report-break"><div class="hd"><h2>Who’s on what</h2><span class="sub">Last week (${esc(fmtShort(prev0))} – ${esc(fmtShort(addDays(prev1,-1)))}) and the next three weeks, by person</span></div><div class="sec"><div class="lacards">${cards}</div></div>
-    <div class="sec la-notes"><h3>Meeting notes</h3><div class="lalines">${'<div></div>'.repeat(8)}</div></div></div>`:''}</div>`;
+   <div class="lad"><div class="ladhead">${logo?`<img src="${logo}" alt="Adman Electric Geospatial &amp; BIM">`:''}<div class="ladtitle"><h1>3-week look-ahead</h1><p>${esc(scope)} · ${esc(fS(day1))} to ${esc(fS(last))} · printed ${esc(fS(td))}</p></div></div>
+    ${off.length?`<h2 class="ladjob"><span class="sq" style="background:#7a8794"></span>Time off</h2><table class="ladtbl off"><thead><tr><th>Who</th><th>Team</th><th>First day out</th><th>Last day out</th><th>How much</th><th>Note</th></tr></thead><tbody>${off.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(S[o.team]?.short||TEAMN[o.team]||'')}</td><td>${esc(fS(o.start_date))}</td><td>${esc(fS(o.end_date))}</td><td>${esc(OFF_PART[o.part]||'')}</td><td>${esc(o.note||'')}</td></tr>`).join('')}</tbody></table>`:''}
+    ${jobKeys.length?jobKeys.map((k,i)=>{const j=st.jobs[jobKey(k)];return `<h2 class="ladjob"><span class="sq" style="background:${k?COLORS[i%COLORS.length]:'#7a8794'}"></span>${k?esc(jobLabel(k)):'No job listed'}${j?.pm||j?.gc?`<small>${[j.pm?'PM '+j.pm:'',j.gc||''].filter(Boolean).map(esc).join(' · ')}</small>`:''}</h2>
+      <table class="ladtbl items">${thead}<tbody>${byJob.get(k).sort((a,b)=>rank(a)-rank(b)||String(a.start||a.end||'9999').localeCompare(String(b.start||b.end||'9999'))).map(row).join('')}</tbody></table>`}).join('')
+     :`<p class="muted" style="margin:24px 0">Nothing on the look-ahead for these three weeks yet. As the guys fill in “Coming down the line” on their dailies (with start and due dates), it builds here.</p>`}
+    <div class="ladfoot">Late = past due and not finished · Working now = on a daily in the last week · Built from dailies, weeklies, tasks and time off</div></div>
+   ${pplHtml}`;
   $('#laPrev').onclick=()=>{L.at=addDays(day1,-7);render()};$('#laNext').onclick=()=>{L.at=addDays(day1,7);render()};
   $('#laNow')&&($('#laNow').onclick=()=>{L.at=weekStart();render()});
   v.querySelectorAll('[data-lateam]').forEach(b=>b.onclick=()=>{L.team=b.dataset.lateam;render()});
   $('#la-job').onchange=e=>{L.job=e.target.value;render()};$('#la-who').onchange=e=>{L.who=e.target.value;render()};
   $('#la-hid')&&($('#la-hid').onchange=e=>{L.hidden=e.target.checked;render()});
+  $('#la-ppl').onchange=e=>{L.people=e.target.checked;render()};
   v.querySelectorAll('[data-lahide]').forEach(b=>b.onclick=()=>{const h=laHidden();const k=b.dataset.lahide;h.has(k)?h.delete(k):h.add(k);laSetHidden(h);toast(h.has(k)?'Hidden from the look-ahead':'Back on the look-ahead');render()})}
 
 (()=>{const el=document.createElement('style');el.id='laPage';document.head.appendChild(el);
-  const set=()=>{el.textContent=st.tab==='ahead3'?'@page{size:letter landscape;margin:.35in}':''};window.addEventListener('beforeprint',set);window.matchMedia&&window.matchMedia('print').addEventListener?.('change',e=>{if(e.matches)set()});})();
+  const set=()=>{el.textContent=st.tab==='ahead3'?LA_PAGE_CSS:''};window.addEventListener('beforeprint',set);window.matchMedia&&window.matchMedia('print').addEventListener?.('change',e=>{if(e.matches)set()});})();
 render();start();
 
 </script>
