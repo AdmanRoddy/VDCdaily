@@ -2323,7 +2323,7 @@ function viewHome(v){const td=today();const me=st.me||{};const first=(me.name||'
      <li><b>Friday:</b> send the <b>weekly</b>. Tap “Fill from this week’s dailies” and check it over.</li>
      <li><b>Made a mistake?</b> Fix any report for 7 days under Reports → Reports I’ve sent. After that it locks.</li>
      <li><b>My Work</b> has the tasks and look-ahead items you’re responsible for. Keep the dates and status current, and hit ✓ when it’s done.</li>
-     <li><b>Messages</b> works like a group text: <b>Everyone</b> for the whole group, your team chat for your crew, or message one person privately.</li>
+     <li><b>Messages</b> works like a group text: <b>Everyone</b> for the whole group, your team chat for your crew, or message one person directly.</li>
      <li><b>Time off:</b> put it on the Time Off calendar. Give 72 hours’ notice when you can.</li></ol></div></details>`;
   const newDaily=(date)=>{if(st.editing)endEdit();st.kind='daily';st.prefDate=date||null;st.submitted=null;goTab('new')};
   $('#hDaily')&&($('#hDaily').onclick=()=>newDaily(null));
@@ -2348,7 +2348,7 @@ const adminUid=()=>st.roster.find(m=>m.role==='admin')?.user_id;
 const chatMine=c=>c.kind!=='dm'||(c.members||[]).includes(st.uid);
 const chatTitle=c=>c.kind==='group'?(c.title||{all:'Everyone',bim:'BIM team',layout:'Layout crew'}[c.team]):chatMine(c)?rosterName((c.members||[]).find(u=>u!==st.uid)):(c.members||[]).map(rosterName).join(' & ');
 const chatUnread=c=>chatMine(c)&&!!c.last_author&&c.last_author!==st.uid&&(!st.chatReads[c.id]||c.updated_at>st.chatReads[c.id]);
-const chatWho=c=>c.kind==='dm'?(chatMine(c)?'Private':'Private · view only'):c.team==='all'?'Whole group':c.team==='bim'?'BIM team + VDC Manager':'Layout crew + VDC Manager';
+const chatWho=c=>c.kind==='dm'?(chatMine(c)?'Direct message':'View only'):c.team==='all'?'Whole group':c.team==='bim'?'BIM team + VDC Manager':'Layout crew + VDC Manager';
 async function loadChatMsgs(id){const {data,error}=await sb.from('vdc_chat_msgs').select('*').eq('chat_id',id).order('created_at',{ascending:false}).limit(200);if(!error)st.chatMsgs[id]=(data||[]).reverse()}
 async function markChatRead(c){const now=new Date().toISOString();st.chatReads[c.id]=now;await sb.from('vdc_chat_reads').upsert({chat_id:c.id,user_id:st.uid,read_at:now});tabs()}
 let chatSub=null;
@@ -2376,17 +2376,17 @@ function chatListPaint(){const el=$('#chatList');if(!el)return;const groups=st.c
   const item=c=>{const u=chatUnread(c);return `<button class="chatitem${c.id===st.openChat?' on':''}${u?' unread':''}" data-chat="${esc(c.id)}"><span class="chatav ${c.kind==='group'?'g-'+c.team:''}">${c.kind==='group'?{all:'#',bim:'B',layout:'L'}[c.team]:chatMine(c)?esc(chatTitle(c).split(' ').map(w=>w[0]).join('').slice(0,2)):esc((c.members||[]).map(u=>rosterName(u)[0]).join(''))}</span><span class="chatmeta"><b>${esc(chatTitle(c))}</b><span class="muted">${c.last_body?esc((c.last_author===st.uid?'You: ':c.kind==='group'&&c.last_author_name?c.last_author_name.split(' ')[0]+': ':'')+c.last_body):esc(chatWho(c))}</span></span>${u?'<span class="dot" aria-label="Unread"></span>':''}</button>`};
   el.innerHTML=`<div class="chathd"><h2>Messages</h2></div>
    <div class="chatsect">Group chats</div>${groups.map(item).join('')}
-   <div class="chatsect">Private messages</div>${dms.map(item).join('')||'<p class="muted chatnone">No private messages yet.</p>'}
+   <div class="chatsect">Direct messages</div>${dms.map(item).join('')||'<p class="muted chatnone">No direct messages yet.</p>'}
    ${st.owner&&theirs.length?`<div class="chatsect">Between team members <span class="chatro">view only</span></div>${theirs.map(item).join('')}`:''}
-   <div class="chatnew"><label class="f"><span>Message someone privately</span><select id="chatTo"><option value="">Pick a person…</option>${st.roster.filter(m=>m.user_id!==st.uid).map(m=>`<option value="${esc(m.user_id)}">${esc(m.name)}${m.role==='admin'?' (VDC Manager)':''}</option>`).join('')}</select></label></div>`;
+   <div class="chatnew"><label class="f"><span>Message someone directly</span><select id="chatTo"><option value="">Pick a person…</option>${st.roster.filter(m=>m.user_id!==st.uid).map(m=>`<option value="${esc(m.user_id)}">${esc(m.name)}${m.role==='admin'?' (VDC Manager)':''}</option>`).join('')}</select></label></div>`;
   el.querySelectorAll('[data-chat]').forEach(b=>b.onclick=async()=>{st.openChat=b.dataset.chat;st.chatPrefill='';$('.chatwrap')?.classList.add('showpane');chatListPaint();await chatPanePaint()});
   $('#chatTo').onchange=e=>{if(e.target.value)openDM(e.target.value)}}
 async function chatPanePaint(){const el=$('#chatPane');if(!el)return;const c=st.chats.find(x=>x.id===st.openChat);
-  if(!c){el.innerHTML=`<div class="chatempty"><b>Pick a chat</b><p class="muted">Use <b>Everyone</b> for the whole group, your team chat for your crew, or message one person privately.</p></div>`;return}
-  const ro=!chatMine(c);const others=c.kind==='group'?st.roster.filter(m=>c.team==='all'||m.role==='admin'||m.team===c.team||m.team==='both').map(m=>m.name.split(' ')[0]).join(', '):ro?'Private between them · you can read it, but only they can post':st.owner?'Private between you two':'Private · you two and the VDC Manager can see this';
+  if(!c){el.innerHTML=`<div class="chatempty"><b>Pick a chat</b><p class="muted">Use <b>Everyone</b> for the whole group, your team chat for your crew, or message one person directly.</p></div>`;return}
+  const ro=!chatMine(c);const others=c.kind==='group'?st.roster.filter(m=>c.team==='all'||m.role==='admin'||m.team===c.team||m.team==='both').map(m=>m.name.split(' ')[0]).join(', '):ro?'Between them · you can read it, but only they can post':(TEAMN[st.roster.find(m=>m.user_id===(c.members||[]).find(u=>u!==st.uid))?.team]||'Direct message');
   el.innerHTML=`<div class="chatpanehd"><button class="back chatback" id="chatBack">← Chats</button><div><b>${esc(chatTitle(c))}</b><div class="muted" style="font-size:12.5px">${esc(others)}</div></div></div>
    <div class="chatmsgs" id="chatMsgs"><div class="muted" style="padding:20px">Loading…</div></div>
-   ${ro?'<div class="chatro-foot">View only. This is a private conversation between team members.</div>':`<form class="chatcomp" id="chatForm"><textarea id="chatIn" rows="1" maxlength="4000" placeholder="Message ${esc(chatTitle(c))}" aria-label="Message"></textarea><button class="btn red" type="submit" id="chatSend">Send</button></form>`}`;
+   ${ro?'<div class="chatro-foot">View only. This is a conversation between team members.</div>':`<form class="chatcomp" id="chatForm"><textarea id="chatIn" rows="1" maxlength="4000" placeholder="Message ${esc(chatTitle(c))}" aria-label="Message"></textarea><button class="btn red" type="submit" id="chatSend">Send</button></form>`}`;
   $('#chatBack').onclick=()=>{st.openChat=null;$('.chatwrap')?.classList.remove('showpane');chatListPaint();chatPanePaint()};
   const ta=$('#chatIn');if(!ta){if(!st.chatMsgs[c.id])await loadChatMsgs(c.id);chatPaint();return}if(st.chatPrefill){ta.value=st.chatPrefill;st.chatPrefill=''}
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,160)+'px'};ta.oninput=grow;grow();
