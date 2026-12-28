@@ -402,6 +402,32 @@ table.ladtbl td b{font-weight:600}
 @media print{.lad{border:0;padding:0;margin:0;border-radius:0;background:#fff}table.ladtbl .lasub{font-size:9px}table.ladtbl{font-size:10.5px}table.ladtbl thead th{font-size:10px}table.ladtbl tr{break-inside:avoid}h2.ladjob{break-after:avoid;font-size:14px}.ladhead img{height:52px}}
 @media (max-width:720px){.lad{padding:14px}.ladhead{flex-wrap:wrap}.ladtitle{margin-left:0;text-align:left}.ladtitle h1{font-size:22px}}
 @media (max-width:720px){nav.tabs{flex-wrap:wrap;overflow-x:visible}nav.tabs button{font-size:15px;padding:9px 10px 8px}}
+.ltoday{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.ltoday>b{font-family:var(--f-display);font-size:16px;margin-right:6px}
+.lchip{font-size:12.5px;border-radius:14px;padding:3px 10px;border:1px solid var(--line);white-space:nowrap}
+.lchip.in{background:var(--okbg);color:var(--ok);border-color:transparent}.lchip.off{color:var(--muted);background:var(--tint);border-color:transparent}.lchip.miss{color:var(--bad);border-color:var(--bad)}
+.lfilters input[type=search]{margin-bottom:10px}
+.lfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lfrow select{width:auto;min-width:160px;flex:0 1 220px}
+.lday{border-top:1px solid var(--line)}
+.ldayhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--tint);position:sticky;top:0;z-index:1}
+.ldayhd b{font-family:var(--f-display);font-size:17px}
+.lrevd{font-size:12.5px}
+.lrow{display:flex;gap:12px;align-items:center;padding:10px 16px 10px 13px;border-top:1px solid var(--line);border-left:3px solid transparent;cursor:pointer}
+.lrow.t-bim{border-left-color:#2f6fb5}.lrow.t-layout{border-left-color:var(--red)}
+.lrow:hover{background:hsl(215 30% 50% / .06)}.lrow:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.lrow.unrev .ltop b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
+.lmain{flex:1;min-width:0}
+.ltop{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ltop b{font-size:15px}
+.lkind{font-size:12.5px;color:var(--muted)}
+.ljob{font-family:var(--f-mono);font-size:12px;background:var(--tint);border-radius:4px;padding:1px 6px}
+.lsum{font-size:13.5px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.lext{color:var(--fg);font-weight:600;font-size:12.5px;white-space:nowrap}
+.lright{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.lhrs{font-family:var(--f-mono);font-size:17px;font-weight:500}.lhrs small{font-size:11px;color:var(--muted)}
+@media (max-width:720px){.lfrow select{flex:1 1 140px;min-width:0}.lrow{padding:10px 12px 10px 10px;gap:8px}.lhrs{font-size:15px}}
+@media print{.ldayhd{position:static}.lrow{break-inside:avoid}}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
 .subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
 .subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -862,30 +888,62 @@ function viewOpen(v,back){const o=st.openRep;const r=st.reports.find(x=>x._id===
   return true}
 
 /* ---------- TEAM LOG ---------- */
+function repSummary(r){const sx=r.secs||{};const rows=k=>(sx[k]?.rows||[]).filter(x=>x&&Object.values(x).some(v=>v!==''&&v!=null));
+  let parts=[];
+  if(r.kind==='daily'&&r.team==='bim')parts=rows('work').map(x=>[x.area,x.del].filter(Boolean).join(' — ')+(x.status&&x.status!=='In progress'?` (${x.status})`:''));
+  else if(r.kind==='daily')parts=rows('layout').map(x=>[x.area,x.systems].filter(Boolean).join(' · ')+(x.points?` · ${x.points} pts`:''));
+  else parts=(rows('progress').length?rows('progress').map(x=>x.areas):rows('summary').map(x=>x.done));
+  parts=parts.filter(Boolean);
+  const extra=[];const rf=rows('rfis').length;if(rf)extra.push(rf+' RFI'+(rf>1?'s':''));const rq=rows('requests').length;if(rq)extra.push(rq+' request'+(rq>1?'s':''));
+  const t=parts.join('; ');return{text:t.length>150?t.slice(0,148)+'…':t,extra}}
 function viewLog(v){if(st.openRep&&viewOpen(v,'Team log'))return;
-  const F=st.filters;const all=allReports();const ppl=people();
+  const F=st.filters;F.limit=F.limit||40;const all=allReports();const ppl=people();const td=today();
   const list=all.filter(r=>(!F.po||repPOs(r).includes(F.po))&&matchQ(r,F.q)&&(!F.team||r.team===F.team)&&(!F.kind||r.kind===F.kind)&&(!F.person||r._uid===F.person)&&(!F.job||(r.jobs||[]).includes(F.job))&&(!F.from||r.date>=F.from)&&(!F.to||r.date<=F.to))
-    .sort((a,b)=>b.date.localeCompare(a.date)||String(b.submittedAt).localeCompare(String(a.submittedAt)));
-  const td=today();const todays=all.filter(r=>r.kind==='daily'&&r.date===td);const unrev=all.filter(r=>!r.reviewed).length;
-  const hrs=list.reduce((a,r)=>a+(r.kind==='daily'?n(r.hours):0),0);const any=F.q||F.po||F.team||F.kind||F.person||F.job||F.from||F.to;
-  v.innerHTML=`<div class="tiles"><div class="tile"><b>${todays.length}</b><span>Dailies in today</span></div><div class="tile"><b>${unrev}</b><span>Waiting for review</span></div><div class="tile"><b>${list.length}</b><span>Reports shown</span></div><div class="tile"><b>${r1(hrs)}</b><span>Daily hours shown</span></div><button class="tile" id="tileNeeds" style="text-align:left;border:0;cursor:pointer;font:inherit;color:inherit"><b>${collectNeeds().reqs.filter(x=>!x.done).length}</b><span>Open requests →</span></button></div>
-  <div class="sheet"><div class="hd"><h2>Team Log</h2><span class="sub">Every daily and weekly from the BIM team and layout crew</span></div>
-  <div class="sec noprint"><div class="fields">
-   <label class="f full"><span>Search every report: keywords, job #, PO, names, RFI #, areas</span><input type="search" id="fl-q" value="${esc(F.q)}" placeholder="e.g. 24-118 spool level 2"></label>
-   <label class="f"><span>Team member</span><select id="fl-person"><option value="">Everyone</option>${ppl.map(p=>`<option value="${esc(p.uid)}"${p.uid===F.person?' selected':''}>${esc(p.name||'Team member')}</option>`).join('')}</select></label>
-   <label class="f"><span>Job</span><select id="fl-job">${jobOptions(F.job,{any:'All jobs'})}</select></label>
-   <label class="f"><span>PO / Task #</span><select id="fl-po"><option value="">All POs</option>${allPOs(F.job).map(p=>`<option value="${esc(p.po)}"${p.po===F.po?' selected':''}>${esc(p.po)}${p.job&&!F.job?' · '+esc(p.job):''}</option>`).join('')}</select></label>
-   <label class="f"><span>Team</span><select id="fl-team"><option value="">Both teams</option><option value="bim"${F.team==='bim'?' selected':''}>BIM Modeling</option><option value="layout"${F.team==='layout'?' selected':''}>Trimble Layout</option></select></label>
-   <label class="f"><span>Type</span><select id="fl-kind"><option value="">Dailies &amp; weeklies</option><option value="daily"${F.kind==='daily'?' selected':''}>Dailies</option><option value="weekly"${F.kind==='weekly'?' selected':''}>Weeklies</option></select></label>
-   <label class="f"><span>From</span><input type="date" id="fl-from" value="${esc(F.from)}"></label>
-   <label class="f"><span>To</span><input type="date" id="fl-to" value="${esc(F.to)}"></label>
-  </div>${any?`<div class="bar" style="margin-top:10px"><button class="btn ghost sm" id="flClear">Clear filters</button></div>`:''}</div>
-  ${list.length?repRows(list,true,F.q):`<div class="empty">${all.length?'No reports match these filters.':'No reports yet. Add your team on the Logins tab and send them the link; their dailies and weeklies land here, newest first.'}</div>`}
-  ${list.length&&st.dl?`<div class="foot"><span class="grow"></span><button class="btn ghost sm" onclick="window.print()">Print list</button><button class="btn ghost sm" id="csvLog">Download these as CSV</button></div>`:''}</div>`;
-  ['team','kind','person','job','po','from','to'].forEach(k=>$('#fl-'+k).onchange=e=>{F[k]=e.target.value;if(k==='job')F.po='';render()});
-  let qt;$('#fl-q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;render();const el=$('#fl-q');el.focus();el.setSelectionRange(el.value.length,el.value.length)},250)};
-  $('#tileNeeds').onclick=()=>{st.tab='needs';render();window.scrollTo(0,0)};
+    .sort((a,b)=>b.date.localeCompare(a.date)||String(a.name).localeCompare(String(b.name)));
+  const unrev=all.filter(r=>!r.reviewed);const hrs=list.reduce((a,r)=>a+(r.kind==='daily'?n(r.hours):0),0);
+  const any=F.q||F.po||F.team||F.kind||F.person||F.job||F.from||F.to;const moreOn=F.po||F.kind||F.from||F.to;
+  /* today: who's in, who's out, who hasn't sent one */
+  const dow=parseD(td).getDay();const crew=(st.members||[]).filter(m=>m.active&&m.role!=='admin');
+  const sent=new Set(all.filter(r=>r.kind==='daily'&&r.date===td).map(r=>r._uid));
+  const out=new Set((st.off||[]).filter(o=>o.start_date<=td&&o.end_date>=td&&o.part==='full').map(o=>o.user_id));
+  const todayHtml=crew.length?`<div class="ltoday"><b>Today</b>${dow===0||dow===6?'<span class="muted">Weekend</span>':''}${crew.map(m=>sent.has(m.user_id)?`<span class="lchip in">✓ ${esc(m.name)}</span>`:out.has(m.user_id)?`<span class="lchip off">${esc(m.name)} · out</span>`:dow>0&&dow<6?`<span class="lchip miss">${esc(m.name)} · not in yet</span>`:'').join('')}</div>`:'';
+  /* group by date */
+  const shownList=list.slice(0,F.limit);const groups=[];shownList.forEach(r=>{let g=groups[groups.length-1];if(!g||g.date!==r.date){g={date:r.date,rows:[]};groups.push(g)}g.rows.push(r)});
+  const dayLbl=d=>d===td?'Today':d===addDays(td,-1)?'Yesterday':fmtD(d);
+  const rowHtml=r=>{const sm=F.q?null:repSummary(r);return `<div class="lrow${r.reviewed?'':' unrev'} t-${r.team}" data-open="${esc(r._uid)}|${esc(r._id)}" tabindex="0" role="button">
+     <div class="lmain"><div class="ltop"><b>${esc(r.name||'Team member')}</b><span class="pill ${r.team==='bim'?'bim':'lay'}">${S[r.team]?.short||r.team}</span><span class="lkind">${r.kind==='daily'?'Daily':'Weekly'}</span>${(r.jobs||[]).map(j=>`<span class="ljob">${esc(j)}</span>`).join('')}</div>
+      <div class="lsum">${F.q?snippet(r,F.q):esc(sm.text)||'<span class="muted">No details entered</span>'}${sm&&sm.extra.length?` <span class="lext">${sm.extra.map(esc).join(' · ')}</span>`:''}</div></div>
+     <div class="lright"><div class="lhrs">${r.hours||0}<small> hrs</small></div>${r.reviewed?'<span class="pill rev">Reviewed</span>':'<span class="pill new">New</span>'}${r.editedAt?'<span class="pill edited">Edited</span>':''}</div></div>`};
+  v.innerHTML=`${todayHtml}
+  <div class="sheet"><div class="hd"><h2>Team Log</h2><span class="sub">${list.length} report${list.length===1?'':'s'} · ${r1(hrs)} daily hours${unrev.length?` · <b style="color:var(--fg)">${unrev.length} waiting for review</b>`:''}</span><span class="grow"></span><button class="btn ghost sm" id="tileNeeds">Open requests (${collectNeeds().reqs.filter(x=>!x.done).length}) →</button></div>
+   <div class="sec noprint lfilters">
+    <input type="search" id="fl-q" value="${esc(F.q)}" placeholder="Search every report: job #, PO, name, RFI #, area…" aria-label="Search reports">
+    <div class="lfrow">
+     <select id="fl-person" aria-label="Team member"><option value="">Everyone</option>${ppl.map(p=>`<option value="${esc(p.uid)}"${p.uid===F.person?' selected':''}>${esc(p.name||'Team member')}</option>`).join('')}</select>
+     <select id="fl-job" aria-label="Job">${jobOptions(F.job,{any:'All jobs'})}</select>
+     <div class="seg" role="group" aria-label="Team">${[['','Both'],['bim','BIM'],['layout','Layout']].map(([k,l])=>`<button data-fteam="${k}" aria-pressed="${(F.team||'')===k}">${l}</button>`).join('')}</div>
+     <button class="btn ghost sm" id="flMore" aria-expanded="${!!(F.more||moreOn)}">${F.more||moreOn?'Fewer filters':'More filters'}</button>
+     ${any?`<button class="btn ghost sm" id="flClear">Clear</button>`:''}</div>
+    <div class="fields" style="margin-top:10px"${F.more||moreOn?'':' hidden'}>
+     <label class="f"><span>PO / Task #</span><select id="fl-po"><option value="">All POs</option>${allPOs(F.job).map(p=>`<option value="${esc(p.po)}"${p.po===F.po?' selected':''}>${esc(p.po)}${p.job&&!F.job?' · '+esc(p.job):''}</option>`).join('')}</select></label>
+     <label class="f"><span>Type</span><select id="fl-kind"><option value="">Dailies &amp; weeklies</option><option value="daily"${F.kind==='daily'?' selected':''}>Dailies</option><option value="weekly"${F.kind==='weekly'?' selected':''}>Weeklies</option></select></label>
+     <label class="f"><span>From</span><input type="date" id="fl-from" value="${esc(F.from)}"></label>
+     <label class="f"><span>To</span><input type="date" id="fl-to" value="${esc(F.to)}"></label></div></div>
+   ${groups.length?groups.map(g=>{const h=r1(g.rows.reduce((a,r)=>a+(r.kind==='daily'?n(r.hours):0),0));const nu=g.rows.filter(r=>!r.reviewed);
+     return `<div class="lday"><div class="ldayhd"><b>${esc(dayLbl(g.date))}</b><span class="muted">${g.date===td||g.date===addDays(td,-1)?esc(fmtShort(g.date))+' · ':''}${g.rows.length} report${g.rows.length===1?'':'s'} · ${h} hrs</span><span class="grow"></span>${nu.length?`<button class="btn ghost sm noprint" data-revday="${g.date}">Mark ${nu.length} reviewed</button>`:'<span class="muted lrevd">All reviewed</span>'}</div>${g.rows.map(rowHtml).join('')}</div>`}).join('')
+    :`<div class="empty">${all.length?'No reports match these filters.':'No reports yet. Add your team on the Logins tab and send them the link; their dailies and weeklies land here, newest first.'}</div>`}
+   ${list.length>F.limit?`<div class="foot"><button class="btn ghost" id="flMoreRows">Show ${Math.min(40,list.length-F.limit)} more</button><span class="muted">${F.limit} of ${list.length} shown</span></div>`:''}
+   ${list.length&&st.dl?`<div class="foot noprint"><span class="grow"></span><button class="btn ghost sm" onclick="window.print()">Print list</button><button class="btn ghost sm" id="csvLog">Download these as CSV</button></div>`:''}</div>`;
+  ['kind','person','job','po','from','to'].forEach(k=>{const el=$('#fl-'+k);if(el)el.onchange=e=>{F[k]=e.target.value;F.limit=40;if(k==='job')F.po='';render()}});
+  v.querySelectorAll('[data-fteam]').forEach(b=>b.onclick=()=>{F.team=b.dataset.fteam;F.limit=40;render()});
+  $('#flMore').onclick=()=>{F.more=!(F.more||moreOn);if(!F.more){F.po='';F.kind='';F.from='';F.to=''}render()};
+  let qt;$('#fl-q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;F.limit=40;render();const el=$('#fl-q');el.focus();el.setSelectionRange(el.value.length,el.value.length)},250)};
+  $('#tileNeeds').onclick=()=>goTab('needs');
   $('#flClear')&&($('#flClear').onclick=()=>{st.filters={team:'',kind:'',person:'',job:'',po:'',q:'',from:'',to:''};render()});
+  $('#flMoreRows')&&($('#flMoreRows').onclick=()=>{F.limit+=40;render()});
+  v.querySelectorAll('[data-revday]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const rs=list.filter(r=>r.date===b.dataset.revday&&!r.reviewed);b.disabled=true;
+    const {error}=await sb.from('vdc_reports').update({reviewed:true,reviewed_at:new Date().toISOString()}).in('id',rs.map(r=>r._id));
+    if(error){b.disabled=false;toast('Couldn’t update. Check your connection.');return}rs.forEach(r=>r.reviewed=true);toast(`Marked ${rs.length} reviewed`);render()});
   $('#csvLog')&&($('#csvLog').onclick=()=>saveCsv(csv([H,...list.flatMap(flatRows)]),`vdc-log-${td}.csv`));
   bindOpen(v)}
 
