@@ -2337,10 +2337,10 @@ function viewHome(v){const td=today();const me=st.me||{};const first=(me.name||'
 
 /* ---------- MESSAGES: group chats (Everyone / BIM / Layout) and private 1-on-1 messages ---------- */
 st.chats=[];st.chatReads={};st.chatMsgs={};st.roster=[];st.openChat=st.openChat||null;st.chatErr=false;
-async function loadChats(){const [c,r]=await Promise.all([sb.from('vdc_chats').select('*').order('updated_at',{ascending:false}),sb.from('vdc_chat_reads').select('chat_id,read_at')]);
-  if(c.error){st.chatErr=true;return}st.chatErr=false;st.chats=Array.isArray(c.data)?c.data:[];st.chatReads={};(r.data||[]).forEach(x=>st.chatReads[x.chat_id]=x.read_at);
+async function loadChats(){try{const [c,r]=await Promise.all([sb.from('vdc_chats').select('*').order('updated_at',{ascending:false}),sb.from('vdc_chat_reads').select('chat_id,read_at')]);
+  if(c.error){st.chatErr=true;return}st.chatErr=false;st.chats=Array.isArray(c.data)?c.data:[];st.chatReads={};(Array.isArray(r.data)?r.data:[]).forEach(x=>st.chatReads[x.chat_id]=x.read_at);
   if(!st.roster.length){const {data}=await sb.rpc('vdc_roster');st.roster=Array.isArray(data)?data:[]}
-  chatLive()}
+  chatLive()}catch(e){st.chatErr=true}}
 const rosterName=uid=>st.roster.find(m=>m.user_id===uid)?.name||'Team member';
 const adminUid=()=>st.roster.find(m=>m.role==='admin')?.user_id;
 const chatTitle=c=>c.kind==='group'?(c.title||{all:'Everyone',bim:'BIM team',layout:'Layout crew'}[c.team]):rosterName((c.members||[]).find(u=>u!==st.uid));
