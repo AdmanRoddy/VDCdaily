@@ -526,6 +526,26 @@ table.needs tr.isdone{opacity:.55}
 table.needs .latecell{color:var(--bad);font-weight:600}
 table.needs .lsub{font-size:12px;font-weight:400}
 @media print{.lnk{text-decoration:none}}
+.toolsx{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
+.toolnav{background:var(--card);border:1px solid var(--line);border-radius:8px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}
+.tnhd{padding:14px 16px 6px}.tnhd h2{font-family:var(--f-display);font-size:24px;margin:0}
+.toolnav .tnsel{display:none;padding:0 16px 12px}
+.tngrp{padding:6px 0}.tngrp+.tngrp{border-top:1px solid var(--line)}
+.tngl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:6px 16px 2px}
+.tnbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:7px 16px 7px 13px;font:inherit;color:inherit;cursor:pointer}
+.tnbtn b{font-size:14px;font-weight:600}.tnbtn span{font-size:12px;color:var(--muted)}
+.tnbtn:hover{background:var(--tint)}
+.tnbtn[aria-pressed="true"]{background:hsl(215 55% 45% / .12);border-left-color:var(--red)}
+.tnhelp{font-size:12px;color:var(--muted);padding:10px 16px 14px;margin:0;border-top:1px solid var(--line)}
+.toolsx .toolgrid{display:block}
+.toolsx .toolgrid>*{margin:0}
+.toolsx .tool{display:none}
+.toolsx .tool.on{display:block}
+.toolsx[data-on="calc"] .span2{display:block}
+.toolsx .toolmain{min-width:0}
+.toolsx .tool:not(#t-calc) .sec{max-width:760px}
+@media (max-width:900px){.toolsx{grid-template-columns:1fr}.toolnav{position:static;max-height:none}.tnlist,.tnhelp{display:none}.toolnav .tnsel{display:flex}.tnhd{padding-bottom:8px}}
+@media print{.toolsx{display:block}}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
 .subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
 .subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -1279,6 +1299,11 @@ const tIn=(id,label,ph,extra)=>`<label class="f"><span>${label}</span><input id=
 const tSel=(id,label,opts,val)=>`<label class="f"><span>${label}</span><select id="${id}" data-tool>${opts.map(o=>Array.isArray(o)?`<option value="${esc(o[0])}"${o[0]==val?' selected':''}>${esc(o[1])}</option>`:`<option${o==val?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
 const res=id=>`<dl class="res" id="${id}"></dl>`;
 const rows=a=>a.map(([k,v,big])=>`<div class="${big?'big':''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+const TOOL_GROUPS=[
+  {l:'Calculator',t:[['calc','Construction calculator','Add, subtract, multiply mixed lengths']]},
+  {l:'Conduit & bending',t:[['od','Pipe & conduit OD','Outside diameters and half ODs'],['rad','Factory 90° radii','Radius, back and inside of 90'],['off','Offsets','Distance between bends and shrink']]},
+  {l:'Layout & survey',t:[['elev','Elevations','HI, rod readings, cut / fill'],['tri','Right triangle','Square a layout, diagonals'],['inv','Inverse','Distance and bearing between points'],['trav','Point from bearing','New N/E from bearing and distance'],['sta','Stationing','12+34.56 ↔ feet'],['units','Survey ft / meters','US survey vs international ft']]},
+  {l:'Conversions & geometry',t:[['len','Feet ↔ feet-inches','Decimal feet to the nearest 1/16"'],['slope','Slope & grade','Rise, run and percent'],['arc','Arc & chord','Curved walls and radius runs'],['frac','Sixteenths chart','Fractions to decimals and mm']]}];
 const TOOL_NAV=[['calc','Calculator'],['elev','Elevations'],['len','Feet ↔ ft-in'],['od','Pipe & conduit OD'],['rad','90° radii'],['off','Offsets'],['slope','Slope & grade'],['tri','Right triangle'],['arc','Arc & chord'],['inv','Inverse / bearing'],['trav','Point from bearing'],['units','Survey ft / meters'],['sta','Stationing'],['frac','1/16 chart']];
 
 /* ---------- construction calculator: lengths in inches, dim 0 = number, 1 = length, 2 = area ---------- */
@@ -1401,9 +1426,13 @@ function calcElev(){const g=id=>$('#'+id)?.value??'';const set=(id,h)=>{const el
 
 function viewTools(v){
   const sizeOpts=t=>TSZ.filter(z=>z in PIPE[t].d);
-  v.innerHTML=`<div class="sheet noprint"><div class="hd"><h2>Tools</h2><span class="sub">Calculators and reference for the BIM team and the layout crew. Lengths accept 12.35, 12' 4-3/16", 12-4-3/16, 148.5", or 3.2m.</span></div>
-   <div class="sec"><div class="chips">${TOOL_NAV.map(([k,l])=>`<button class="chip" data-jump="${k}">${l}</button>`).join('')}</div></div></div>
-  <div class="toolgrid">
+  const on=TOOL_GROUPS.some(g=>g.t.some(t=>t[0]===LS.get('vdc-tool-on','calc')))?LS.get('vdc-tool-on','calc'):'calc';
+  v.innerHTML=`<div class="toolsx" data-on="${on}">
+   <nav class="toolnav noprint" aria-label="Tools"><div class="tnhd"><h2>Tools</h2></div>
+    <label class="f tnsel"><span>Tool</span><select id="toolPick">${TOOL_GROUPS.map(g=>`<optgroup label="${esc(g.l)}">${g.t.map(([k,l])=>`<option value="${k}"${k===on?' selected':''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <div class="tnlist">${TOOL_GROUPS.map(g=>`<div class="tngrp"><div class="tngl">${esc(g.l)}</div>${g.t.map(([k,l,d])=>`<button class="tnbtn" data-tool-on="${k}" aria-pressed="${k===on}"><b>${esc(l)}</b><span>${esc(d)}</span></button>`).join('')}</div>`).join('')}</div>
+    <p class="tnhelp">Lengths can be typed any way: <span class="mono">12.35</span>, <span class="mono">12' 4-3/16"</span>, <span class="mono">12-4-3/16</span>, <span class="mono">148.5"</span>, or <span class="mono">3.2m</span>.</p></nav>
+  <div class="toolmain"><div class="toolgrid">
   <div class="span2">${calcCard()}</div>
   ${elevCard()}
   ${toolCard('len','Feet ↔ feet-inches','Type decimal feet or feet-inches and get the other, to the nearest 1/16".',`<div class="fields">${tIn('len-in','Length','12.3456 or 12\' 4-3/16"')}${tSel('len-den','Round to',[[16,'1/16"'],[8,'1/8"'],[32,'1/32"']],16)}</div>${res('len-out')}`)}
@@ -1418,13 +1447,17 @@ function viewTools(v){
   ${toolCard('units','US survey ft / international ft / meters','US survey foot = 1200/3937 m. International foot = 0.3048 m. They differ by 2 parts per million (0.02 ft per 10,000 ft).',`<div class="fields">${tIn('un-v','Value','1000',{num:1})}${tSel('un-u','From',[['usft','US survey feet'],['ift','International feet'],['m','Meters']],'usft')}</div>${res('un-out')}`)}
   ${toolCard('sta','Stationing','12+34.56 ↔ 1234.56 ft.',`<div class="fields">${tIn('st-v','Station or feet','12+34.56')}</div>${res('st-out')}`)}
   ${toolCard('frac','Sixteenths chart','',`<div class="fracgrid">${Array.from({length:16},(_,i)=>i+1).map(i=>`<div><b>${fmtIn(i/16).replace('"','')}</b><span>${(i/16).toFixed(4)}</span><span class="muted">${(i/16*25.4).toFixed(1)} mm</span></div>`).join('')}</div><p class="note" style="margin:10px 0 0">Inches to feet: divide by 12. 1" = 0.0833'. 1/16" = 0.0052'. 1/8" = 0.0104'. 1/4" = 0.0208'. 1/2" = 0.0417'.</p>`)}
-  </div>`;
+  </div></div></div>`;
+  const showTool=k=>{const w=v.querySelector('.toolsx');w.dataset.on=k;v.querySelectorAll('.tool').forEach(el=>el.classList.toggle('on',el.id==='t-'+k));v.querySelectorAll('[data-tool-on]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.toolOn===k));$('#toolPick').value=k;LS.set('vdc-tool-on',k)};
+  showTool(on);
+  v.querySelectorAll('[data-tool-on]').forEach(b=>b.onclick=()=>{showTool(b.dataset.toolOn);if(window.innerWidth<=900)window.scrollTo(0,0)});
+  $('#toolPick').onchange=e=>showTool(e.target.value);
   const T=LS.get('vdc-tools',{});
   v.querySelectorAll('[data-tool]').forEach(el=>{if(T[el.id]!=null)el.value=T[el.id]});
   v.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>$('#t-'+b.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'}));
   const odSizes=()=>{const sel=$('#od-size'),cur=sel.value;sel.innerHTML=['All',...sizeOpts($('#od-type').value)].map(o=>`<option${o===cur?' selected':''}>${o}</option>`).join('')};
   odSizes();
-  let st2;v.addEventListener('input',e=>{if(!e.target.dataset.tool)return;calcTools();clearTimeout(st2);st2=setTimeout(()=>{const o={};v.querySelectorAll('[data-tool]').forEach(el=>{if(el.value)o[el.id]=el.value});LS.set('vdc-tools',o)},400)});
+  let st2;v.addEventListener('input',e=>{if(!e.target.matches||!e.target.matches('[data-tool]'))return;calcTools();clearTimeout(st2);st2=setTimeout(()=>{const o={};v.querySelectorAll('[data-tool]').forEach(el=>{if(el.value)o[el.id]=el.value});LS.set('vdc-tools',o)},400)});
   v.addEventListener('change',e=>{if(e.target.id==='od-type')odSizes();calcTools()});
   bindCalc(v);calcTools()}
 function calcTools(){calcElev();const g=id=>$('#'+id)?.value??'';const set=(id,h)=>{const el=$('#'+id);if(el)el.innerHTML=h};
