@@ -461,6 +461,8 @@ table.ladtbl td b{font-weight:600}
 .rvempty{margin:0;padding:12px 18px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 @media (max-width:720px){.rv .rvhd{padding:14px}.rv h2{font-size:22px}.rvdate{display:block;font-size:16px}.rvdot{display:none}.rvstats div{align-items:flex-start}.rvsec{padding:12px 14px}.rvattn{margin:12px 10px 4px}.rvstrip{padding:10px 14px}.rvflags{margin-left:0}}
 @media print{.rvattn{background:#fff8e6}.rv .rvhd{padding-top:0}}
+.carry{background:var(--warnbg);color:var(--fg);border-left:4px solid #d9a33a;border-radius:4px;padding:8px 10px;margin:0 0 10px;font-size:13.5px}
+#rform tr.pastdue td{background:var(--badbg)}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
 .subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
 .subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -533,8 +535,8 @@ const NEEDS=['Information / answer','Drawings / sheets','Point file','Model upda
 const NEED_FROM=['VDC Manager','BIM team','Layout crew','PM','GC / other trade'];
 const REQ={k:'requests',title:'What do you need?',opt:1,note:'Information, drawings, point files, material: anything you need from the VDC Manager, the team, or the PM to keep moving.',type:'grid',rows:1,
   cols:[JOB,{k:'need',l:'Need',t:'sel',o:NEEDS},{k:'details',l:'Details',w:1},{k:'from',l:'Needed from',t:'sel',o:NEED_FROM},{k:'by',l:'Needed by',t:'date'}]};
-const AHEAD=(title,note)=>({k:'ahead',title,opt:1,note,type:'grid',rows:1,
-  cols:[JOB,{k:'what',l:'What’s coming',w:1},{k:'start',l:'Start',t:'date'},{k:'when',l:'Due / finish',t:'date'},{k:'status',l:'Status',t:'sel',o:['On track','At risk','Waiting on info']},{k:'notes',l:'Notes',w:1}]});
+const AHEAD=(title,note)=>({k:'ahead',title,note:note+' Every item needs a start and due date. This builds the 3-week look-ahead. It carries over to your next daily, so just update it, and set the status to Done when it’s finished.',type:'grid',rows:1,
+  cols:[JOB,{k:'what',l:'What’s coming',w:1},{k:'start',l:'Start',t:'date'},{k:'when',l:'Due / finish',t:'date'},{k:'status',l:'Status',t:'sel',o:['On track','At risk','Waiting on info','Done']},{k:'notes',l:'Notes',w:1}]});
 const MATERIAL={k:'material',title:'Material used & needed',opt:1,type:'grid',rows:1,
   cols:[{k:'item',l:'Material / item',w:1},{k:'qty',l:'Qty',t:'num',s:1},{k:'status',l:'Used or needed',t:'sel',o:['Used','Needed','Running low']},JOB]};
 const EOD_ITEMS=['Instrument, prisms, and collector cleaned and dried','Equipment cased and stored properly','Batteries charged or on the charger','Field data synced / backed up','Worked from the latest model & drawings (confirmed with BIM)','Field changes sent so the model & drawings get updated'];
@@ -707,7 +709,17 @@ const sch=()=>S[st.team][st.kind];
 const hoursSec=s=>s.secs.find(x=>x.hours);
 function blankDraft(){const c=sch();const d={date:st.kind==='weekly'?weekEnd(today()):today(),name:LS.get('vdc-name',''),head:{},secs:{}};
   const last=LS.get('vdc-head-'+st.team,{});c.header.forEach(h=>{d.head[h.k]=last[h.k]||h.def||''});
-  c.secs.forEach(s=>d.secs[s.k]={rows:s.type==='grid'?Array.from({length:s.rows||1},()=>({})):undefined,checks:{},fields:{}});return d}
+  c.secs.forEach(s=>d.secs[s.k]={rows:s.type==='grid'?Array.from({length:s.rows||1},()=>({})):undefined,checks:{},fields:{}});
+  st.carried=null;
+  if(st.kind==='daily'&&!st.editing&&typeof allReports==='function'){
+    const prev=allReports().filter(r=>r._uid===st.uid&&r.team===st.team&&r.date<d.date&&(r.secs?.ahead?.rows||r.secs?.work?.rows)).sort((a,b)=>b.date.localeCompare(a.date)||String(b.submittedAt).localeCompare(String(a.submittedAt)))[0];
+    if(prev){const live=x=>x&&Object.keys(x).length;
+      const ah=(prev.secs?.ahead?.rows||[]).filter(x=>live(x)&&x.status!=='Done').map(x=>({...x}));
+      const wk=st.team==='bim'&&prev.kind==='daily'?(prev.secs?.work?.rows||[]).filter(x=>live(x)&&x.status!=='Complete').map(x=>({job:x.job,area:x.area,del:x.del,status:x.status,notes:x.notes})):[];
+      if(ah.length&&d.secs.ahead)d.secs.ahead.rows=ah;
+      if(wk.length&&d.secs.work)d.secs.work.rows=wk;
+      if(ah.length||wk.length)st.carried={team:st.team,from:prev.date,kind:prev.kind,ahead:ah.length,work:wk.length}}}
+  return d}
 const draftKey=()=>st.editing?`vdc-edit-${st.editing.id}`:`vdc-draft-${st.team}-${st.kind}`;
 function viewNew(v){
   if(st.submitted){v.innerHTML=`<div class="sheet success"><div class="tick" aria-hidden="true">✓</div><h2>${st.wasEdit?'Changes saved':'Report sent'}</h2><p class="sub" style="font-size:15px">${esc(st.submitted)} went to the VDC Manager.</p><div class="bar" style="justify-content:center;margin-top:16px"><button class="btn red" id="another">Start another report</button></div></div>`;
@@ -736,7 +748,7 @@ function viewNew(v){
   $('#abar').innerHTML=`<div class="actionbar"><div class="wrap"><div><div class="lbl">Total hours</div><div class="hrs" id="totHrs">0</div></div><span class="saved" id="savedNote">${hasDraft?'Draft saved on this device':''}</span><span class="grow"></span><button class="btn red" id="reviewBtn">Review &amp; send</button></div></div>`;
   v.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{saveDraft();st.team=b.dataset.team;LS.set('vdc-team',st.team);render()});
   v.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{saveDraft();st.kind=b.dataset.kind;render()});
-  $('#clearDraft').onclick=()=>confirmBox('Clear this form and start over?','Clear form',()=>{LS.del(draftKey());render();toast('Form cleared')});
+  $('#clearDraft').onclick=()=>confirmBox('Clear this form and start over? Your open items from your last daily will carry over again.','Clear form',()=>{LS.del(draftKey());render();toast('Form cleared')});
   $('#useLast')&&($('#useLast').onclick=()=>{const cur=readForm();const hs=hoursSec(c);const ex=cur.secs[hs.k].rows.filter(r=>Object.keys(r).length);cur.secs[hs.k].rows=[...ex,...lastJobs.filter(l=>!ex.some(e=>e.job===l.job&&e.po===l.po))];LS.set(draftKey(),cur);render();toast('Added your last jobs. Fill in today’s hours.')});
   $('#fillWeek')&&($('#fillWeek').onclick=fillWeek);
   $('#reviewBtn').onclick=openReview;
@@ -747,7 +759,7 @@ function viewNew(v){
   f.addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){const tb=rm.closest('tbody');rm.closest('tr').remove();if(!tb.children.length)addRow(rm.dataset.rm,false);calcRows();debounceSave()}
     const ad=e.target.closest('[data-add]');if(ad){addRow(ad.dataset.add,true);debounceSave()}});
   f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const all=[...f.querySelectorAll('input:not([readonly]),select,textarea')];const i=all.indexOf(e.target);all[i+1]?.focus()}});
-  calcRows();dateLimits();if(st.editing)editChrome()}
+  calcRows();dateLimits();if(st.editing)editChrome();carryBanner()}
 const secHasData=v=>!!v&&((v.rows||[]).some(r=>Object.values(r||{}).some(x=>x!==''&&x!=null&&x!==false))||Object.values(v.fields||{}).some(x=>x!==''&&x!=null)||Object.values(v.checks||{}).some(Boolean));
 function secHtml(s,si,v){const closed=s.opt&&!secHasData(v);
   let h=`<div class="sec${closed?' closed':''}" data-sec="${s.k}"><h3><span class="n">${si+1}</span>${esc(s.title)}${s.opt?'<span class="cnt">if it applies</span>':'<span class="cnt req">fill in</span>'}${closed?`<button type="button" class="btn ghost sm opensec" data-open="${s.k}">+ Add</button>`:''}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:''}`;
@@ -776,6 +788,14 @@ function readForm(){const c=sch();const f=$('#rform');
     d.secs[s.k]=o});
   return d}
 let saveT;function debounceSave(){clearTimeout(saveT);saveT=setTimeout(saveDraft,500)}
+function carryBanner(){const cr=st.carried;if(!cr||cr.team!==st.team||st.kind!=='daily'||st.editing)return;const td=today();
+  const put=(k,txt)=>{const sec=document.querySelector(`#rform [data-sec="${k}"]`);if(!sec||sec.querySelector('.carry'))return;const h=sec.querySelector('h3');h&&h.insertAdjacentHTML('afterend',`<div class="carry">${txt}</div>`)};
+  const from=`your ${cr.kind==='weekly'?'weekly':'daily'} from ${esc(fmtShort(cr.from))}`;
+  if(cr.work)put('work',`<b>↻ Carried over from ${from}.</b> Update the status on each one: still <b>In progress</b>, <b>On hold</b>, or <b>Complete</b>. Complete items won’t carry over again. Add anything new you started.`);
+  if(cr.ahead)put('ahead',`<b>↻ Carried over from ${from}.</b> Check the start and due dates and the status. Push a date if it moved. Set <b>Done</b> when it’s finished and it drops off tomorrow. Anything past due has to be updated before you can send.`);
+  /* flag rows that are already past due */
+  document.querySelectorAll('#rform [data-sec="ahead"] tbody tr').forEach(tr=>{const w=tr.querySelector('[data-k="when"]')?.value;const stt=tr.querySelector('[data-k="status"]')?.value;if(w&&w<td&&stt!=='Done')tr.classList.add('pastdue')})}
+
 function saveDraft(){if(!$('#rform'))return;LS.set(draftKey(),{...readForm(),savedOn:today()});const s=$('#savedNote');if(s)s.textContent='Draft saved on this device';const c=$('#clearDraft');if(c)c.hidden=false}
 
 /* review & send */
@@ -792,6 +812,13 @@ function checkDraft(d){const c=sch();const errs=[],warns=[];
   (d.secs.requests?.rows||[]).forEach(r=>{if(Object.keys(r).length&&!r.details)warns.push('A request in “What do you need?” has no details, so the VDC Manager won’t know exactly what to send.')});
   (d.secs.setup?.rows||[]).forEach(r=>{if(Object.keys(r).length&&!r.resid)warns.push('A setup is missing its residuals.')});
   if(st.team==='layout'&&st.kind==='daily'){const ck=d.secs.eod?.checks||{};const miss=EOD_ITEMS.filter((_,i)=>!ck[i]);if(miss.length)warns.push('Not checked off at end of day: '+miss.join('; ')+'.')}
+  if(!st.owner&&d.secs.ahead){const ah=(d.secs.ahead.rows||[]).filter(r=>Object.keys(r).length);const T='Coming down the line';
+    if(!ah.length)errs.push({m:`Add at least one item to “${T}”: what’s next for you, with a start and due date. This is what builds the 3-week look-ahead.`,sec:'ahead'});
+    ah.forEach(r=>{const nm=r.what?`“${r.what}”`:'An item';const miss=[!r.job&&'job #',!r.what&&'what’s coming',!r.start&&'start date',!r.when&&'due date',!r.status&&'status'].filter(Boolean);
+      if(miss.length)errs.push({m:`${nm} in “${T}” needs: ${miss.join(', ')}.`,sec:'ahead'});
+      if(r.start&&r.when&&r.when<r.start)errs.push({m:`${nm} has a due date before its start date.`,sec:'ahead'});
+      if(r.when&&r.status!=='Done'&&r.when<(d.date||today()))errs.push({m:`${nm} was due ${fmtShort(r.when)}. Push the due date or set it to Done.`,sec:'ahead'})})}
+  if(!st.owner&&st.team==='bim'&&st.kind==='daily')(d.secs.work?.rows||[]).forEach(r=>{if(Object.keys(r).length&&!r.status)errs.push({m:`${r.area||r.del||'A row'} in “What you worked on” needs a status (In progress, Complete, or On hold).`,sec:'work'})});
   if(st.kind==='daily'&&d.date>today())warns.push('The date is in the future.');
   return{errs:[...new Map(errs.map(e=>[e.m,e])).values()],warns:[...new Set(warns)]}}
 function openReview(){saveDraft();const d=readForm();const {errs,warns}=checkDraft(d);
@@ -820,7 +847,7 @@ async function send(doc){if(!st.uid){toast('Your sign-in expired. Sign in again.
     loadReports().then(rer);
     LS.set('vdc-name',doc.name);LS.set('vdc-head-'+doc.team,doc.head);
     if(doc.kind==='daily'){const hs=hoursSec(S[doc.team].daily);LS.set('vdc-last-'+doc.team,(doc.secs[hs.k].rows||[]).map(r=>{const o={job:r.job};if(r.po)o.po=r.po;if(r.foreman)o.foreman=r.foreman;return o}))}
-    LS.del(draftKey());overlay('');st.wasEdit=!!st.editing;if(st.editing)endEdit();st.submitted=`${st.wasEdit?'The changes to your':'Your'} ${S[doc.team].daily.title.toLowerCase().includes('bim')&&doc.kind==='daily'?'daily BIM report':(doc.kind+' '+S[doc.team].short+' report')} for ${fmtD(doc.date)}`;render();window.scrollTo(0,0)}
+    LS.del(draftKey());overlay('');st.carried=null;st.wasEdit=!!st.editing;if(st.editing)endEdit();st.submitted=`${st.wasEdit?'The changes to your':'Your'} ${S[doc.team].daily.title.toLowerCase().includes('bim')&&doc.kind==='daily'?'daily BIM report':(doc.kind+' '+S[doc.team].short+' report')} for ${fmtD(doc.date)}`;render();window.scrollTo(0,0)}
   catch(err){document.querySelectorAll('#sendBtn,#sendBtn2').forEach(b=>{b.disabled=false;b.textContent=st.editing?'Save changes':'Send to VDC Manager'});
     toast(err?.code==='PGRST116'||/locked/i.test(err?.message||'')?'This report is locked. Reports can only be changed for 7 days after they’re sent.':err?.code==='22023'?err.message:err?.code==='42501'?(/only send/i.test(err.message)?err.message:'Your login isn’t allowed to send reports. Ask the VDC Manager to check your account.'):/JWT|session/i.test(err?.message||'')?'Your sign-in expired. Sign in again; your draft is saved.':'Couldn’t send. Check your connection and try again. Your draft is saved.')}}
 
@@ -1962,7 +1989,7 @@ function laCollect(day1,last){const td=today();const items=new Map();
   reps.forEach(r=>{const who=r.name||'';const uid=r._uid;
     /* coming down the line (latest version of each item wins) */
     (r.secs?.ahead?.rows||[]).forEach(x=>{if(!x.what&&!x.when)return;const k='a|'+uid+'|'+(x.job||'')+'|'+laNorm(x.what);
-      items.set(k,{key:k,type:'ahead',team:r.team,job:x.job||'',title:x.what||'(no description)',sub:x.notes||'',who,uid,start:x.start||'',end:x.when||'',status:x.status||'',from:r.date})});
+      items.set(k,{doneAt:x.status==='Done'?r.date:'',key:k,type:'ahead',team:r.team,job:x.job||'',title:x.what||'(no description)',sub:x.notes||'',who,uid,start:x.start||'',end:x.when||'',status:x.status||'',from:r.date})});
     (r.secs?.rfis?.rows||[]).forEach(x=>{if(!x.rfi)return;const k='r|'+(x.job||'')+'|'+laNorm(x.rfi);const p=items.get(k);
       const ans=x.status==='Answered';
       items.set(k,{key:k,type:'rfi',team:'bim',job:x.job||'',title:x.rfi,sub:'',to:x.to||p?.to||'',who:p?.who||who,uid:p?.uid||uid,
@@ -2138,7 +2165,7 @@ function viewMyLook(v){if(st.lookErr){v.innerHTML=`<div class="sheet"><div class
   const ownAhead=[];const seen=new Set(st.look.map(r=>r.source_key));
   allReports().filter(r=>r._uid===st.uid).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(r=>(r.secs?.ahead?.rows||[]).forEach(x=>{if(!x.what)return;const k='a|'+st.uid+'|'+(x.job||'')+'|'+laNorm(x.what);if(seen.has(k))return;
     const i=ownAhead.findIndex(y=>y.key===k);const it={key:k,type:'ahead',job:x.job||'',title:x.what,start:x.start||'',end:x.when||'',status:x.status||'',sub:x.notes||''};if(i>-1)ownAhead[i]=it;else ownAhead.push(it)}));
-  const own=ownAhead.filter(x=>!x.end||x.end>=addDays(td,-21));
+  const own=ownAhead.filter(x=>x.status!=='Done'&&(!x.end||x.end>=addDays(td,-21)));
   const late=x=>x.status!=='Done'&&x.end&&x.end<td;
   const cls=x=>x.status==='Done'?'done':late(x)?'late':(x.start&&x.start<=td&&(!x.end||x.end>=td))||x.status==='In progress'?'now':'';
   const byJob=new Map();mine.forEach(x=>{const k=x.job||'';(byJob.get(k)||byJob.set(k,[]).get(k)).push(x)});
