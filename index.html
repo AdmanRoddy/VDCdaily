@@ -517,6 +517,15 @@ table.ladtbl td b{font-weight:600}
 .chatcomp textarea{resize:none;min-height:42px;max-height:160px}
 .chatempty{margin:auto;text-align:center;padding:24px;max-width:340px}
 @media (max-width:720px){.chatwrap{grid-template-columns:1fr;height:calc(100vh - 170px)}.chatwrap .chatpane{display:none}.chatwrap.showpane .chatlist{display:none}.chatwrap.showpane .chatpane{display:flex}.chatback{display:inline-flex}.cmsg{max-width:86%}}
+.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:hsl(215 40% 50% / .45);text-underline-offset:3px}
+.lnk:hover{color:var(--focus);text-decoration-color:currentColor}
+.lnk.lrep{font-size:11.5px;color:var(--muted);margin-left:4px}
+table.needs td.nowrap{white-space:nowrap}
+table.needs tr.click{cursor:pointer}table.needs tr.click:hover td{background:hsl(215 30% 50% / .07)}
+table.needs tr.isdone{opacity:.55}
+table.needs .latecell{color:var(--bad);font-weight:600}
+table.needs .lsub{font-size:12px;font-weight:400}
+@media print{.lnk{text-decoration:none}}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
 .subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
 .subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -729,7 +738,7 @@ function badgeSum(keys){let c=0,bad=false;if(typeof tabBadge!=='function'||!st.r
   return c?` <span class="tbadge${bad?' bad':''}">${c}</span>`:''}
 function goTab(t){if(t!=='questions'&&st.tab==='questions'&&window.innerWidth<=720)st.openChat=null;if(st.tab==='new')saveDraft();if(st.editing)endEdit();st.tab=t;st.openRep=null;st.openMine=null;st.openTh=null;render();window.scrollTo(0,0);refresh()}
 function tabs(){if(!st.me){$('#tabs').innerHTML='';return}const gs=navGroups();const cur=groupOf(st.tab);st.lastSub=st.lastSub||{};st.lastSub[cur.k]=st.tab;
-  $('#tabs').innerHTML=gs.map(g=>`<button role="tab" data-grp="${g.k}" aria-selected="${g===cur}">${g.l}${badgeSum(g.v.map(x=>x[0]))}</button>`).join('');
+  $('#tabs').innerHTML=gs.map(g=>`<button role="tab" data-grp="${g.k}" aria-selected="${g.k===cur.k}">${g.l}${badgeSum(g.v.map(x=>x[0]))}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const g=gs.find(x=>x.k===b.dataset.grp);goTab(st.lastSub[g.k]&&g.v.some(x=>x[0]===st.lastSub[g.k])?st.lastSub[g.k]:g.v[0][0])})}
 
 function render(){tabs();let v=$('#view');$('#abar').innerHTML='';
@@ -990,7 +999,7 @@ function reportHtml(r,onlyJob){const c=S[r.team]?.[r.kind];if(!c)return'<div cla
     const items=g.items.slice().sort((a,b)=>ord.indexOf(a.s.k)-ord.indexOf(b.s.k));
     const attn=items.filter(x=>x.attn),rest=items.filter(x=>!x.attn);
     const li=x=>`<div class="rvli${x.attn?' attn':''}"><span class="rvtag">${esc(RV_LBL[x.s.k]||x.s.title)}</span><span class="rvtx">${line(x.s,x.row)}</span></div>`;
-    return `<div class="rvjob"><div class="rvjhd"><div><span class="rvjno">${j?esc(j):'No job listed'}</span>${nm?`<span class="rvjnm">${esc(nm)}</span>`:''}${meta.length?`<div class="rvjmeta">${meta.map(esc).join(' · ')}</div>`:''}</div>${g.hrs.length?`<div class="rvjh"><b>${h}</b><span>hrs</span></div>`:j&&r.kind==='daily'?'<span class="pill bad" title="Work was logged on this job but no hours were put to it">No hours logged</span>':''}</div>
+    return `<div class="rvjob"><div class="rvjhd"><div><span class="rvjno">${j?(st.owner?`<button class="lnk" data-jobfile="${esc(j)}" title="Open the job file">${esc(j)}</button>`:esc(j)):'No job listed'}</span>${nm?`<span class="rvjnm">${esc(nm)}</span>`:''}${meta.length?`<div class="rvjmeta">${meta.map(esc).join(' · ')}</div>`:''}</div>${g.hrs.length?`<div class="rvjh"><b>${h}</b><span>hrs</span></div>`:j&&r.kind==='daily'?'<span class="pill bad" title="Work was logged on this job but no hours were put to it">No hours logged</span>':''}</div>
       ${attn.map(li).join('')}${rest.map(li).join('')}${!items.length?'<div class="rvli muted">Hours only. Nothing else logged for this job.</div>':''}</div>`};
   const flagTxt=Object.entries(flags).map(([k,nn])=>({requests:`${nn} request${nn>1?'s':''}`,rfis:`${nn} RFI${nn>1?'s':''}`,updates:`${nn} job issue${nn>1?'s':''}`,open:`${nn} open item${nn>1?'s':''}`,equipment:'equipment note',ot:'OT / time off'}[k])).filter(Boolean);
   const times=hd.start||hd.end?`${fmtT(hd.start)||'?'} – ${fmtT(hd.end)||'?'}`:'';
@@ -1028,7 +1037,7 @@ function workdays(from,to){const out=[];let d=from;while(d<=to){const w=parseD(d
 
 /* ---------- report list / open ---------- */
 function repRows(list,showName,q){if(!list.length)return'';return `<div class="tbl"><table class="list"><thead><tr><th>Date</th><th>Report</th>${showName?'<th>Name</th>':''}<th>Jobs</th><th>POs</th>${q?'<th>Match</th>':''}<th style="text-align:right">Hours</th><th>Status</th></tr></thead><tbody>${list.map(r=>`<tr data-open="${esc(r._uid)}|${esc(r._id)}" tabindex="0"><td class="mono" style="white-space:nowrap">${esc(fmtShort(r.date))}</td><td style="white-space:nowrap"><span class="pill ${r.team==='bim'?'bim':'lay'}">${S[r.team]?.short||r.team}</span> ${r.kind==='daily'?'Daily':'Weekly'}</td>${showName?`<td>${esc(r.name)}</td>`:''}<td class="mono">${esc((r.jobs||[]).join(', '))}</td><td class="mono">${esc(repPOs(r).join(', '))}</td>${q?`<td class="snip">${snippet(r,q)}</td>`:''}<td class="num">${r.hours||0}</td><td>${r.reviewed?'<span class="pill rev">Reviewed</span>':'<span class="pill new">New</span>'}${r.editedAt?' <span class="pill edited">Edited</span>':''}</td></tr>`).join('')}</tbody></table></div>`}
-function bindOpen(v){v.querySelectorAll('[data-open]').forEach(tr=>{const go=()=>{const [uid,id]=tr.dataset.open.split('|');st.openRep={uid,id};render();window.scrollTo(0,0)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}})}
+function bindOpen(v){v.querySelectorAll('[data-open]').forEach(tr=>{const go=e=>{if(e&&e.target.closest&&e.target.closest('button')&&e.target.closest('button')!==tr)return;const [uid,id]=tr.dataset.open.split('|');if(!id||id==='undefined'||!st.reports.some(x=>x._id===id)){toast('That report isn’t loaded');return}st.openRep={uid,id};render();window.scrollTo(0,0)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'&&e.target===tr)go(e)}})}
 function viewOpen(v,back){const o=st.openRep;const r=st.reports.find(x=>x._id===o.id);if(!r){st.openRep=null;return false}
   const rr=r;
   v.innerHTML=`<div class="bar"><button class="back" id="back">← ${esc(back)}</button><span class="grow"></span>
@@ -1109,29 +1118,32 @@ function collectNeeds(){const reqs=new Map(),ahead=new Map();
   allReports().slice().sort((a,b)=>String(a.submittedAt).localeCompare(String(b.submittedAt))).forEach(r=>{
     (r.secs?.requests?.rows||[]).forEach((row,i)=>{if(!Object.keys(row).length)return;const k=reqKey(row);const p=reqs.get(k);
       reqs.set(k,{...row,done:!!row.done||!!p?.done,doneAt:row.doneAt||p?.doneAt,asked:p?.asked||r.date,name:p?.name||r.name,team:p?.team||r.team,refs:[...(p?.refs||[]),{r,i}]})});
-    (r.secs?.ahead?.rows||[]).forEach(row=>{if(!Object.keys(row).length)return;ahead.set([row.job||'',String(row.what||'').trim().toLowerCase()].join('|'),{...row,name:r.name,team:r.team,date:r.date})})});
+    (r.secs?.ahead?.rows||[]).forEach(row=>{if(!Object.keys(row).length)return;const key=[row.job||'',String(row.what||'').trim().toLowerCase()].join('|');if(!String(row.what||'').trim()){ahead.delete(key);return}ahead.set(key,{...row,name:r.name,team:r.team,date:r.date,rid:r._id,uid:r._uid})})});
   return{reqs:[...reqs.values()],ahead:[...ahead.values()]}}
 async function toggleDone(item){const nv=!item.done;
   try{for(const {r,i} of item.refs){const secs=JSON.parse(JSON.stringify(r.secs));const row=secs.requests.rows[i];row.done=nv;if(nv)row.doneAt=today();else delete row.doneAt;await persistSecs(r,secs);r.secs=secs}
     textCache.clear();toast(nv?'Marked handled':'Moved back to open');render()}catch(e){toast('Couldn’t update that request. Try again.')}}
-function viewNeeds(v){const N=st.nf=st.nf||{job:'',done:false,past:false};const {reqs,ahead}=collectNeeds();const td=today();
-  const R=reqs.filter(x=>(!N.job||x.job===N.job)&&(N.done||!x.done)).sort((a,b)=>(a.done-b.done)||String(a.by||'9999').localeCompare(String(b.by||'9999'))||String(a.asked).localeCompare(String(b.asked)));
-  const A=ahead.filter(x=>(!N.job||x.job===N.job)&&(N.past||!x.when||x.when>=td)).sort((a,b)=>String(a.when||'9999').localeCompare(String(b.when||'9999')));
-  const openN=reqs.filter(x=>!x.done).length,overdue=reqs.filter(x=>!x.done&&x.by&&x.by<td).length,soon=ahead.filter(x=>x.when&&x.when>=td&&x.when<=addDays(td,14)).length,risk=ahead.filter(x=>(x.when||'9999')>=td&&x.status&&x.status!=='On track').length;
+function viewNeeds(v){if(st.openRep&&viewOpen(v,'Needs'))return;const N=st.nf=st.nf||{job:'',done:false,past:false};const {reqs,ahead}=collectNeeds();const td=today();
+  const daysLate=d=>Math.round((parseD(td)-parseD(d))/864e5);
+  const R0=reqs.filter(x=>(!N.job||x.job===N.job)&&(N.done||!x.done)).sort((a,b)=>(a.done-b.done)||String(a.by||'9999').localeCompare(String(b.by||'9999'))||String(a.asked).localeCompare(String(b.asked)));
+  const A=ahead.filter(x=>x.status!=='Done'&&(!N.job||x.job===N.job)&&(N.past||!x.when||x.when>=td)).sort((a,b)=>String(a.when||'9999').localeCompare(String(b.when||'9999')));
+  const openN=reqs.filter(x=>!x.done).length,overdue=reqs.filter(x=>!x.done&&x.by&&x.by<td).length;
   const stat=s=>s==='At risk'?'<span class="pill bad">At risk</span>':s==='Waiting on info'?'<span class="pill new">Waiting on info</span>':s?'<span class="pill rev">'+esc(s)+'</span>':'';
-  v.innerHTML=`<div class="tiles"><div class="tile"><b>${openN}</b><span>Open requests</span></div><div class="tile"><b style="color:${overdue?'var(--bad)':'inherit'}">${overdue}</b><span>Past their needed-by date</span></div><div class="tile"><b>${soon}</b><span>Coming up in 2 weeks</span></div><div class="tile"><b>${risk}</b><span>At risk / waiting</span></div></div>
-  <div class="sheet"><div class="hd"><h2>Needs &amp; Look-ahead</h2><span class="sub">What the team needs from you and what’s coming, pulled from every report</span></div>
+  const jobBtn=j=>j?`<button class="lnk mono" data-jobfile="${esc(j)}" title="Open the job file">${esc(j)}</button>`:'';
+  const lastRef=x=>{const rf=x.refs[x.refs.length-1];return rf?`${rf.r._uid}|${rf.r._id}`:''};
+  v.innerHTML=`<div class="sheet"><div class="hd"><h2>Needs</h2><span class="sub">What the team is waiting on, pulled from every report. ${openN} open${overdue?` · <b style="color:var(--bad)">${overdue} past due</b>`:''}</span><span class="grow"></span><button class="btn ghost sm noprint" id="toLA">3-Week Look-ahead →</button></div>
    <div class="sec noprint"><div class="bar" style="align-items:flex-end"><div class="fields" style="flex:1"><label class="f"><span>Job</span><select id="nf-job">${jobOptions(N.job,{any:'All jobs'})}</select></label></div><button class="btn ghost sm" onclick="window.print()">Print / Save PDF</button></div></div>
-   <div class="sec"><h3>What they need ${openN?`<span class="pill new">${openN} open</span>`:''}</h3>
-    ${R.length?`<div class="tbl"><table><thead><tr><th>Needed by</th><th>Job</th><th>Need</th><th>Details</th><th>From</th><th>Asked by</th><th></th></tr></thead><tbody>${R.map((x,ix)=>`<tr style="${x.done?'opacity:.55':''}"><td class="mono" style="white-space:nowrap;${!x.done&&x.by&&x.by<td?'color:var(--bad);font-weight:600':''}">${esc(fmtShort(x.by))||'—'}</td><td class="mono">${esc(x.job||'')}</td><td>${esc(x.need||'')}</td><td>${esc(x.details||'')}</td><td>${esc(x.from==='Josh'?'VDC Manager':(x.from||''))}</td><td style="white-space:nowrap">${esc(x.name)}<div class="muted" style="font-size:12px">${esc(fmtShort(x.asked))}</div></td><td style="text-align:right"><button class="btn ${x.done?'ghost':''} sm" data-done="${ix}">${x.done?'Reopen':'Handled'}</button></td></tr>`).join('')}</tbody></table></div>`:`<p class="muted" style="margin:0">${reqs.length?'Nothing open. Nice.':'No requests yet. When someone fills in “What do you need?” on a report, it shows up here.'}</p>`}
+   <div class="sec"><h3>What they need ${openN?`<span class="pill new">${openN} open</span>`:''}</h3><p class="note">Tap a row to open the report it came from. Tap a job # for its job file.</p>
+    ${R0.length?`<div class="tbl"><table class="needs"><thead><tr><th>Needed by</th><th>Job</th><th>Need</th><th>Details</th><th>Waiting on</th><th>Asked by</th><th></th></tr></thead><tbody>${R0.map((x,ix)=>{const late=!x.done&&x.by&&x.by<td;
+      return `<tr class="click${x.done?' isdone':''}" data-open="${esc(lastRef(x))}" tabindex="0"><td class="nowrap${late?' latecell':''}">${esc(fmtShort(x.by))||'—'}${late?`<div class="lsub">${daysLate(x.by)} day${daysLate(x.by)===1?'':'s'} late</div>`:''}</td><td class="nowrap">${jobBtn(x.job)}</td><td>${esc(x.need||'')}</td><td>${esc(x.details||'')}</td><td>${esc(x.from==='Josh'?'VDC Manager':(x.from||''))}</td><td class="nowrap">${esc(x.name)}<div class="muted lsub">${esc(fmtShort(x.asked))}</div></td><td style="text-align:right"><button class="btn ${x.done?'ghost':''} sm" data-done="${ix}">${x.done?'Reopen':'Handled'}</button></td></tr>`}).join('')}</tbody></table></div>`:`<p class="muted" style="margin:0">${reqs.length?'Nothing open. Nice.':'No requests yet. When someone fills in “What do you need?” on a report, it shows up here.'}</p>`}
     <label class="chk" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="nf-done" style="width:20px;min-height:0"${N.done?' checked':''}> Show handled requests</label></div>
-   <div class="sec"><h3>Coming down the line</h3>
-    ${A.length?`<div class="tbl"><table><thead><tr><th>When</th><th>Job</th><th>What’s coming</th><th>Status</th><th>Notes</th><th>From</th></tr></thead><tbody>${A.map(x=>`<tr><td class="mono" style="white-space:nowrap">${esc(fmtShort(x.when))||'—'}</td><td class="mono">${esc(x.job||'')}</td><td>${esc(x.what||'')}</td><td>${stat(x.status)}</td><td>${esc(x.notes||'')}</td><td style="white-space:nowrap">${esc(x.name)}<div class="muted" style="font-size:12px">${esc(fmtShort(x.date))}</div></td></tr>`).join('')}</tbody></table></div>`:`<p class="muted" style="margin:0">Nothing coming up yet. Items from “Coming down the line” on the reports show up here, soonest first.</p>`}
+   <div class="sec"><h3>Coming down the line <span class="muted" style="font-weight:400;font-size:13px">· latest from each person’s reports</span></h3>
+    ${A.length?`<div class="tbl"><table class="needs"><thead><tr><th>Due</th><th>Job</th><th>What’s coming</th><th>Status</th><th>Notes</th><th>From</th></tr></thead><tbody>${A.map(x=>`<tr class="click" data-open="${esc(x.uid)}|${esc(x.rid)}" tabindex="0"><td class="nowrap">${x.when?esc(fmtShort(x.when)):'<span class="pill lock">No date</span>'}</td><td class="nowrap">${jobBtn(x.job)}</td><td>${esc(x.what||'')}</td><td>${stat(x.status)}</td><td>${esc(x.notes||'')}</td><td class="nowrap">${esc(x.name)}<div class="muted lsub">${esc(fmtShort(x.date))}</div></td></tr>`).join('')}</tbody></table></div>`:`<p class="muted" style="margin:0">Nothing coming up yet.</p>`}
     <label class="chk" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="nf-past" style="width:20px;min-height:0"${N.past?' checked':''}> Show past dates</label></div></div>`;
   $('#nf-job').onchange=e=>{N.job=e.target.value;render()};$('#nf-done').onchange=e=>{N.done=e.target.checked;render()};$('#nf-past').onchange=e=>{N.past=e.target.checked;render()};
-  v.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{b.disabled=true;toggleDone(R[+b.dataset.done])})}
-
-/* ---------- JOB FILES ---------- */
+  $('#toLA').onclick=()=>goTab('ahead3');
+  v.querySelectorAll('[data-done]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleDone(R0[+b.dataset.done])});
+  bindOpen(v)}
 function jobFileReps(){const J=st.jr;if(!J.job&&!J.po)return[];
   return allReports().filter(r=>(!J.job||(r.jobs||[]).includes(J.job))&&(!J.po||repPOs(r).includes(J.po))&&(!J.from||r.date>=J.from)&&(!J.to||r.date<=J.to)&&matchQ(r,J.q))
    .sort((a,b)=>a.date.localeCompare(b.date)||(a.kind===b.kind?0:a.kind==='daily'?-1:1)||String(a.name).localeCompare(String(b.name)))}
@@ -2064,18 +2076,18 @@ function laCollect(day1,last){const td=today();const items=new Map();
   reps.forEach(r=>{const who=r.name||'';const uid=r._uid;
     /* coming down the line (latest version of each item wins) */
     (r.secs?.ahead?.rows||[]).forEach(x=>{if(!x.what&&!x.when)return;const k='a|'+uid+'|'+(x.job||'')+'|'+laNorm(x.what);
-      items.set(k,{doneAt:x.status==='Done'?r.date:'',key:k,type:'ahead',team:r.team,job:x.job||'',title:x.what||'(no description)',sub:x.notes||'',who,uid,start:x.start||'',end:x.when||'',status:x.status||'',from:r.date})});
+      items.set(k,{rid:r._id,ruid:r._uid,doneAt:x.status==='Done'?r.date:'',key:k,type:'ahead',team:r.team,job:x.job||'',title:x.what||'(no description)',sub:x.notes||'',who,uid,start:x.start||'',end:x.when||'',status:x.status||'',from:r.date})});
     (r.secs?.rfis?.rows||[]).forEach(x=>{if(!x.rfi)return;const k='r|'+(x.job||'')+'|'+laNorm(x.rfi);const p=items.get(k);
       const ans=x.status==='Answered';
-      items.set(k,{key:k,type:'rfi',team:'bim',job:x.job||'',title:x.rfi,sub:'',to:x.to||p?.to||'',who:p?.who||who,uid:p?.uid||uid,
+      items.set(k,{rid:r._id,ruid:r._uid,key:k,type:'rfi',team:'bim',job:x.job||'',title:x.rfi,sub:'',to:x.to||p?.to||'',who:p?.who||who,uid:p?.uid||uid,
         start:p?.start||x.date||r.date,end:'',status:ans?'Done':'Open',doneAt:ans?(p?.doneAt||r.date):'',from:r.date})});
     if(r.date<recent)return;
     /* BIM work still in progress: bar from first day it showed up to the last day it was reported */
     (r.kind==='daily'?(r.secs?.work?.rows||[]):[]).forEach(x=>{if(!x.area&&!x.del)return;const k='w|'+uid+'|'+(x.job||'')+'|'+laNorm(x.area)+'|'+laNorm(x.del);const p=items.get(k);
-      items.set(k,{key:k,type:'work',team:r.team,job:x.job||'',title:[x.area,x.del].filter(Boolean).join(' — '),sub:x.notes||'',who,uid,start:p?.start||r.date,end:r.date,status:x.status||'In progress',from:r.date})});
+      items.set(k,{rid:r._id,ruid:r._uid,key:k,type:'work',team:r.team,job:x.job||'',title:[x.area,x.del].filter(Boolean).join(' — '),sub:x.notes||'',who,uid,start:p?.start||r.date,end:r.date,status:x.status||'In progress',from:r.date})});
     /* deliverables with a due date */
     (r.secs?.issued?.rows||[]).forEach(x=>{if(!x.due)return;const k='d|'+(x.job||'')+'|'+laNorm(x.type)+'|'+laNorm(x.sheet)+'|'+laNorm(x.rev);
-      items.set(k,{key:k,type:'deliv',team:r.team,job:x.job||'',title:[x.type,x.sheet,x.rev?'Rev '+x.rev:''].filter(Boolean).join(' · ')||'Deliverable',sub:x.to?'To '+x.to:'',who,uid,start:'',end:x.due,status:'',from:r.date})});
+      items.set(k,{rid:r._id,ruid:r._uid,key:k,type:'deliv',team:r.team,job:x.job||'',title:[x.type,x.sheet,x.rev?'Rev '+x.rev:''].filter(Boolean).join(' · ')||'Deliverable',sub:x.to?'To '+x.to:'',who,uid,start:'',end:x.due,status:'',from:r.date})});
   });
   /* drop finished work and work nobody has touched in a week */
   for(const [k,x] of items){if(x.type==='work'&&(x.status==='Complete'||x.end<addDays(td,-7)))items.delete(k)}
@@ -2086,7 +2098,7 @@ function laCollect(day1,last){const td=today();const items=new Map();
   if(typeof taskGroups==='function')taskGroups(st.tasks||[]).filter(g=>g.status!=='done').forEach(g=>{const k='t|'+g.key;
     items.set(k,{key:k,type:'task',team:g.t.team==='both'?'':(g.t.team||''),job:g.job||'',title:g.title,sub:g.po?'PO '+g.po:'',who:g.rows.map(r=>r.assignee_name).filter(Boolean).join(', '),uids:g.rows.map(r=>r.assignee),uid:g.rows[0]?.assignee,start:'',end:g.due||'',status:TSTAT[g.status],from:''})});
   return[...items.values()]}
-function viewAhead3(v){const _lp=document.getElementById('laPage');if(_lp)_lp.textContent=LA_PAGE_CSS;
+function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=document.getElementById('laPage');if(_lp)_lp.textContent=LA_PAGE_CSS;
   const L=st.la;if(!L.at)L.at=weekStart();const day1=weekStart(L.at);const last=addDays(day1,19);const td=today();
   const fS=d=>{if(!d)return'—';const x=parseD(d);return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}`};
   const hidden=laHidden();const mem=(st.members||[]).filter(m=>m.active&&m.role!=='admin');
@@ -2118,7 +2130,7 @@ function viewAhead3(v){const _lp=document.getElementById('laPage');if(_lp)_lp.te
       <td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-rfiedit="${esc(x.key)}">Edit</button> <button class="laX2" data-rfidone="${esc(x.key)}" title="${done?'Reopen':'Mark answered'}" aria-label="${done?'Reopen':'Mark answered'}">${done?'↺':'✓'}</button></td></tr>`}).join('')}</tbody></table>`;
   const thead=`<thead><tr><th>Item</th><th>Team</th><th>Who</th><th>Start</th><th>Due / finish</th><th>Status</th><th>Note</th><th class="noprint"></th></tr></thead>`;
   const row=x=>{const h=hidden.has(x.key);const cls=x.status==='Done'?'done':isLate(x)?'late':isNow(x)?'now':!(x.start||x.end)?'nodate':'';
-    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b>${x.dbid&&x.src?'':''}</td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}</td><td>${esc(typeNote(x)||'')}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-laedit="${esc(x.key)}">Edit</button> <button class="laX2" data-ladone="${esc(x.key)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'} ${esc(x.title)}">${x.status==='Done'?'↺':'✓'}</button></td></tr>`};
+    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b>${x.rid?` <button class="lnk noprint lrep" data-open="${esc(x.ruid)}|${esc(x.rid)}" title="Open the report this came from">report</button>`:''}</td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}</td><td>${esc(typeNote(x)||'')}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-laedit="${esc(x.key)}">Edit</button> <button class="laX2" data-ladone="${esc(x.key)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'} ${esc(x.title)}">${x.status==='Done'?'↺':'✓'}</button></td></tr>`};
   const logo=document.querySelector('.topbar .logo img')?.src||'';
   const scope=[L.team?S[L.team].label:'BIM & Layout',L.job?jobLabel(L.job):'',L.who?(mem.find(m=>m.user_id===L.who)?.name||''):''].filter(Boolean).join(' · ');
   /* optional who's-on-what page */
@@ -2152,7 +2164,7 @@ function viewAhead3(v){const _lp=document.getElementById('laPage');if(_lp)_lp.te
     ${(()=>{const open=shown.filter(x=>x.type==='rfi'&&x.status!=='Done');if(!open.length)return'';const old=open.reduce((m,x)=>Math.max(m,daysBetween(x.start,td)),0);const late=open.filter(x=>(x.row?.due_date&&x.row.due_date<td)||(!x.row?.due_date&&daysBetween(x.start,td)>14)).length;
       return `<div class="rfisum"><b>${open.length} open RFI${open.length===1?'':'s'}</b> · oldest ${old} day${old===1?'':'s'}${late?` · <span class="duebad">${late} past the response date or open over 14 days</span>`:''}</div>`})()}
     ${off.length?`<h2 class="ladjob"><span class="sq" style="background:#7a8794"></span>Time off</h2><table class="ladtbl off"><thead><tr><th>Who</th><th>Team</th><th>First day out</th><th>Last day out</th><th>How much</th><th>Note</th></tr></thead><tbody>${off.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(S[o.team]?.short||TEAMN[o.team]||'')}</td><td>${esc(fS(o.start_date))}</td><td>${esc(fS(o.end_date))}</td><td>${esc(OFF_PART[o.part]||'')}</td><td>${esc(o.note||'')}</td></tr>`).join('')}</tbody></table>`:''}
-    ${jobKeys.length?jobKeys.map((k,i)=>{const j=st.jobs[jobKey(k)];return `<h2 class="ladjob"><span class="sq" style="background:${k?COLORS[i%COLORS.length]:'#7a8794'}"></span>${k?esc(jobLabel(k)):'No job listed'}${j?.pm||j?.gc?`<small>${[j.pm?'PM '+j.pm:'',j.gc||''].filter(Boolean).map(esc).join(' · ')}</small>`:''}</h2>
+    ${jobKeys.length?jobKeys.map((k,i)=>{const j=st.jobs[jobKey(k)];return `<h2 class="ladjob"><span class="sq" style="background:${k?COLORS[i%COLORS.length]:'#7a8794'}"></span>${k?`<button class="lnk" data-jobfile="${esc(k)}" title="Open the job file">${esc(jobLabel(k))}</button>`:'No job listed'}${j?.pm||j?.gc?`<small>${[j.pm?'PM '+j.pm:'',j.gc||''].filter(Boolean).map(esc).join(' · ')}</small>`:''}</h2>
       ${(()=>{const its=byJob.get(k).filter(x=>x.type!=='rfi');return its.length?`<table class="ladtbl items">${thead}<tbody>${its.sort((a,b)=>rank(a)-rank(b)||String(a.start||a.end||'9999').localeCompare(String(b.start||b.end||'9999'))).map(row).join('')}</tbody></table>`:''})()}
       ${(()=>{const rf=byJob.get(k).filter(x=>x.type==='rfi').sort((a,b)=>(a.status==='Done')-(b.status==='Done')||String(a.start).localeCompare(String(b.start)));return rf.length?rfiTable(rf):''})()}`}).join('')
      :`<p class="muted" style="margin:24px 0">Nothing on the look-ahead for these three weeks yet. As the guys fill in “Coming down the line” on their dailies (with start and due dates), it builds here.</p>`}
@@ -2172,6 +2184,7 @@ function viewAhead3(v){const _lp=document.getElementById('laPage');if(_lp)_lp.te
   v.querySelectorAll('[data-laedit]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.laedit,day1,last);if(!x)return;
     if(x.type==='task'){const g=taskGroups(st.tasks).find(g=>'t|'+g.key===x.key);if(g)return taskForm(g)}laForm(x)});
   v.querySelectorAll('[data-ladone]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.ladone,day1,last);if(x)laQuickDone(x)});
+  bindOpen(v);
   v.querySelectorAll('[data-lahide]').forEach(b=>b.onclick=()=>{const h=laHidden();const k=b.dataset.lahide;h.has(k)?h.delete(k):h.add(k);laSetHidden(h);toast(h.has(k)?'Hidden from the look-ahead':'Back on the look-ahead');render()})}
 
 
@@ -2410,6 +2423,8 @@ function chatPaint(){const el=$('#chatMsgs');const c=st.chats.find(x=>x.id===st.
 (()=>{const el=document.createElement('style');el.id='laPage';document.head.appendChild(el);
   const set=()=>{el.textContent=st.tab==='ahead3'?LA_PAGE_CSS:''};window.addEventListener('beforeprint',set);window.matchMedia&&window.matchMedia('print').addEventListener?.('change',e=>{if(e.matches)set()});})();
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.opensec');if(!b)return;const sec=b.closest('.sec');sec.classList.remove('closed');b.remove();const f=sec.querySelector('input,select,textarea');f&&f.focus()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jobfile]');if(!b||!st.owner)return;e.stopPropagation();e.preventDefault();openJobFile(b.dataset.jobfile)},true);
+function openJobFile(j){st.jr.job=j;st.jr.po='';st.jr.q='';st.jr.view='sum';st.openRep=null;goTab('jobrep')}
 render();start();
 
 </script>
