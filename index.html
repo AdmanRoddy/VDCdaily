@@ -401,6 +401,31 @@ table.ladtbl td b{font-weight:600}
 .ladnotes div{border-bottom:1px solid var(--line);height:28px}
 @media print{.lad{border:0;padding:0;margin:0;border-radius:0;background:#fff}table.ladtbl .lasub{font-size:9px}table.ladtbl{font-size:10.5px}table.ladtbl thead th{font-size:10px}table.ladtbl tr{break-inside:avoid}h2.ladjob{break-after:avoid;font-size:14px}.ladhead img{height:52px}}
 @media (max-width:720px){.lad{padding:14px}.ladhead{flex-wrap:wrap}.ladtitle{margin-left:0;text-align:left}.ladtitle h1{font-size:22px}}
+@media (max-width:720px){nav.tabs{flex-wrap:wrap;overflow-x:visible}nav.tabs button{font-size:15px;padding:9px 10px 8px}}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
+.subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
+.subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.subnav .tbadge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--red);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+.sec.closed{padding-top:10px;padding-bottom:10px}
+.sec.closed>*:not(h3){display:none!important}
+.sec.closed h3{margin:0;color:var(--muted)}
+.sec h3 .opensec{margin-left:auto}
+.sec h3 .cnt.req{color:var(--red);font-weight:600}
+.hhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hhead h2{font-family:var(--f-display);font-size:28px;margin:0}
+.hcards{display:flex;flex-direction:column;gap:10px}
+.hcard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:6px;padding:12px 14px}
+.hcard.ok{border-left-color:var(--ok)}.hcard.due{border-left-color:var(--red)}.hcard.late{border-left-color:var(--bad);background:var(--badbg)}
+.hc-ic{width:28px;height:28px;border-radius:50%;background:var(--okbg);color:var(--ok);display:grid;place-items:center;font-weight:700;flex:none}
+.plate{display:flex;flex-direction:column}
+.prow{display:flex;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}.prow.late{background:var(--badbg)}
+.pdue{font-size:13px;white-space:nowrap}
+.hsplit{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hmsg{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 0 8px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+.howto summary{padding:14px 16px;cursor:pointer;list-style:none}.howto summary::-webkit-details-marker{display:none}
+.howto ol{margin:0;padding-left:20px}.howto li{margin:6px 0}
+@media (max-width:720px){.hsplit{grid-template-columns:1fr}.prow{flex-wrap:wrap}.prow .grow{flex-basis:calc(100% - 90px)}}
 .la-list{display:none}
 .lali{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
 .lali .laicon{margin-top:2px}.ladate{text-align:right;font-size:13px;white-space:nowrap}
@@ -566,17 +591,44 @@ function overlay(html){const o=$('#ov');o.innerHTML=html?`<div class="overlay" i
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ovbg')&&overlay.onclose)overlay.onclose()});
 
 /* ---------- tabs & render ---------- */
-function tabs(){if(!st.me){$('#tabs').innerHTML='';return}const t=st.owner?[['log','Team Log'],['needs','Needs'],['ahead3','3-Week Look-ahead'],['jobrep','Job Files'],['roll','Roll-ups'],['tasks','Tasks'],['questions','Questions'],['people','Team Members'],['timeoff','Time Off'],['new','New Report'],['tools','Tools'],['jobs','Jobs'],['accounts','Logins']]:[['new','New Report'],['mytasks','My Tasks'],['mylook','Look-ahead'],['questions','Questions'],['mine','My Reports'],['timeoff','Time Off'],['tools','Tools'],['jobs','Jobs']];
-  $('#tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}${typeof tabBadge==="function"&&st.ready?tabBadge(k):""}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(st.tab==='new')saveDraft();if(st.editing)endEdit();st.tab=b.dataset.tab;st.openRep=null;st.openMine=null;st.openTh=null;render();window.scrollTo(0,0);refresh()})}
-function render(){tabs();const v=$('#view');$('#abar').innerHTML='';
+/* Top tabs are groups; a group with more than one screen shows a second row of buttons */
+function navGroups(){return st.owner?[
+   {k:'log',l:'Team Log',v:[['log','Team Log']]},
+   {k:'look',l:'Look-ahead',v:[['ahead3','3-Week Look-ahead'],['needs','Needs']]},
+   {k:'tasks',l:'Tasks',v:[['tasks','Tasks']]},
+   {k:'msgs',l:'Messages',v:[['questions','Messages']]},
+   {k:'reports',l:'Reports',v:[['jobrep','Job Files'],['roll','Roll-ups'],['people','By Person']]},
+   {k:'timeoff',l:'Time Off',v:[['timeoff','Time Off']]},
+   {k:'new',l:'My Report',v:[['new','My Report']]},
+   {k:'tools',l:'Tools',v:[['tools','Calculators'],['jobs','Jobs & POs']]},
+   {k:'setup',l:'Logins',v:[['accounts','Logins']]}]
+  :[{k:'home',l:'Home',v:[['home','Home']]},
+   {k:'new',l:'Reports',v:[['new','Fill out a report'],['mine','Reports I’ve sent']]},
+   {k:'work',l:'My Work',v:[['mytasks','Tasks'],['mylook','Look-ahead']]},
+   {k:'msgs',l:'Messages',v:[['questions','Messages']]},
+   {k:'timeoff',l:'Time Off',v:[['timeoff','Time Off']]},
+   {k:'tools',l:'Tools',v:[['tools','Calculators'],['jobs','Jobs & POs']]}]}
+const groupOf=tab=>navGroups().find(g=>g.v.some(x=>x[0]===tab))||navGroups()[0];
+function badgeSum(keys){let c=0,bad=false;if(typeof tabBadge!=='function'||!st.ready)return'';
+  keys.forEach(k=>{const h=tabBadge(k);const m=h.match(/>(\d+)</);if(m){c+=+m[1];if(/tbadge bad/.test(h))bad=true}});
+  return c?` <span class="tbadge${bad?' bad':''}">${c}</span>`:''}
+function goTab(t){if(st.tab==='new')saveDraft();if(st.editing)endEdit();st.tab=t;st.openRep=null;st.openMine=null;st.openTh=null;render();window.scrollTo(0,0);refresh()}
+function tabs(){if(!st.me){$('#tabs').innerHTML='';return}const gs=navGroups();const cur=groupOf(st.tab);st.lastSub=st.lastSub||{};st.lastSub[cur.k]=st.tab;
+  $('#tabs').innerHTML=gs.map(g=>`<button role="tab" data-grp="${g.k}" aria-selected="${g===cur}">${g.l}${badgeSum(g.v.map(x=>x[0]))}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const g=gs.find(x=>x.k===b.dataset.grp);goTab(st.lastSub[g.k]&&g.v.some(x=>x[0]===st.lastSub[g.k])?st.lastSub[g.k]:g.v[0][0])})}
+
+function render(){tabs();let v=$('#view');$('#abar').innerHTML='';
   if(st.auth==='loading'){v.innerHTML=`<div class="sheet"><div class="empty">Loading…</div></div>`;return}
   if(st.auth==='setup')return viewSetup(v);
   if(st.auth==='login')return viewLogin(v);
   if(st.auth==='nomember')return viewNoMember(v);
   if(!st.ready){v.innerHTML=`<div class="sheet"><div class="empty">Loading…</div></div>`;return}
-  if(!st.owner&&!['new','mytasks','mylook','questions','mine','timeoff','tools','jobs'].includes(st.tab))st.tab='new';
-  ({new:viewNew,mine:viewMine,timeoff:viewTimeoff,roll:viewRoll,ahead3:viewAhead3,tasks:viewTasks,mytasks:viewMyTasks,mylook:viewMyLook,questions:viewQuestions,log:viewLog,needs:viewNeeds,jobrep:viewJobRep,people:viewPeople,tools:viewTools,jobs:viewJobs,accounts:viewAccounts})[st.tab](v)}
+  if(!st.owner&&!['home','new','mytasks','mylook','questions','mine','timeoff','tools','jobs'].includes(st.tab))st.tab='home';
+  const grp=groupOf(st.tab);let host=v;
+  if(grp.v.length>1){v.innerHTML=`<div class="subnav noprint" role="tablist" aria-label="${esc(grp.l)}">${grp.v.map(([k,l])=>`<button role="tab" data-sub="${k}" aria-selected="${st.tab===k}">${esc(l)}${badgeSum([k])}</button>`).join('')}</div><div id="subv"></div>`;
+    v.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>goTab(b.dataset.sub));host=$('#subv')}
+  v=host;
+  ({home:viewHome,new:viewNew,mine:viewMine,timeoff:viewTimeoff,roll:viewRoll,ahead3:viewAhead3,tasks:viewTasks,mytasks:viewMyTasks,mylook:viewMyLook,questions:viewQuestions,log:viewLog,needs:viewNeeds,jobrep:viewJobRep,people:viewPeople,tools:viewTools,jobs:viewJobs,accounts:viewAccounts})[st.tab](v)}
 
 /* ---------- inputs ---------- */
 function jobOptions(sel,{any,addNew}={}){const js=Object.values(st.jobs).filter(j=>j.active!==false||j.jobNo===sel).sort((a,b)=>String(a.jobNo).localeCompare(String(b.jobNo),undefined,{numeric:true}));
@@ -602,7 +654,8 @@ function viewNew(v){
   if(st.submitted){v.innerHTML=`<div class="sheet success"><div class="tick" aria-hidden="true">✓</div><h2>${st.wasEdit?'Changes saved':'Report sent'}</h2><p class="sub" style="font-size:15px">${esc(st.submitted)} went to the VDC Manager.</p><div class="bar" style="justify-content:center;margin-top:16px"><button class="btn red" id="another">Start another report</button></div></div>`;
     $('#another').onclick=()=>{st.submitted=null;st.wasEdit=false;render();window.scrollTo(0,0)};if(!st.owner)$('#another').insertAdjacentHTML('afterend','<button class="btn ghost" id="toMine">See my reports</button>'),$('#toMine').onclick=()=>{st.submitted=null;st.wasEdit=false;st.tab='mine';render();window.scrollTo(0,0)};return}
   const c=sch();const d=LS.get(draftKey(),null)||(st.editing?editDraft():blankDraft());const hasDraft=!!LS.get(draftKey(),null);
-  if(hasDraft&&!st.editing&&d.savedOn!==today())d.date=st.kind==='weekly'?weekEnd(today()):today();
+  if(st.prefDate&&!st.editing){d.date=st.prefDate;d.savedOn=today()}
+  if(hasDraft&&!st.editing&&d.savedOn!==today()&&!st.prefDate)d.date=st.kind==='weekly'?weekEnd(today()):today();st.prefDate=null;
   const lastJobs=LS.get('vdc-last-'+st.team,null);
   v.innerHTML=`
   <div class="bar">
@@ -616,7 +669,7 @@ function viewNew(v){
         ${st.kind==='daily'&&lastJobs?.length?`<button type="button" class="btn ghost sm" id="useLast">Use my last jobs</button>`:''}
         ${st.kind==='weekly'?`<button type="button" class="btn ghost sm" id="fillWeek">Fill from this week’s dailies</button>`:''}
         <button type="button" class="btn ghost sm" id="clearDraft"${hasDraft?'':' hidden'}>Start over</button>
-        <span class="muted" style="font-size:12.5px">${st.kind==='weekly'?'Pulls your hours by day and job, plus items from the dailies you sent this week.':'Your name, team, and truck are remembered on this device. Sections marked optional can be left blank.'}</span>
+        <span class="muted" style="font-size:12.5px">${st.kind==='weekly'?'Pulls your hours by day and job, plus items from the dailies you sent this week.':'Fill in the sections marked “fill in.” The rest stay tucked away. Tap + Add to open one when it applies to your day.'}</span>
       </div></div>
     ${c.secs.map((s,si)=>secHtml(s,si,d.secs[s.k]||{})).join('')}
   </div>
@@ -636,8 +689,9 @@ function viewNew(v){
     const ad=e.target.closest('[data-add]');if(ad){addRow(ad.dataset.add,true);debounceSave()}});
   f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const all=[...f.querySelectorAll('input:not([readonly]),select,textarea')];const i=all.indexOf(e.target);all[i+1]?.focus()}});
   calcRows();dateLimits();if(st.editing)editChrome()}
-function secHtml(s,si,v){
-  let h=`<div class="sec" data-sec="${s.k}"><h3><span class="n">${si+1}</span>${esc(s.title)}${s.opt?'<span class="cnt">optional</span>':''}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:''}`;
+const secHasData=v=>!!v&&((v.rows||[]).some(r=>Object.values(r||{}).some(x=>x!==''&&x!=null&&x!==false))||Object.values(v.fields||{}).some(x=>x!==''&&x!=null)||Object.values(v.checks||{}).some(Boolean));
+function secHtml(s,si,v){const closed=s.opt&&!secHasData(v);
+  let h=`<div class="sec${closed?' closed':''}" data-sec="${s.k}"><h3><span class="n">${si+1}</span>${esc(s.title)}${s.opt?'<span class="cnt">if it applies</span>':'<span class="cnt req">fill in</span>'}${closed?`<button type="button" class="btn ghost sm opensec" data-open="${s.k}">+ Add</button>`:''}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:''}`;
   if(s.type==='grid'){const rows=v.rows&&v.rows.length?v.rows:[{}];
     h+=`<div class="tbl ftbl"><table class="formtbl"><thead><tr>${s.cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}<th></th></tr></thead><tbody id="tb-${s.k}">${rows.map(r=>gridRow(s,r)).join('')}</tbody></table></div><button type="button" class="btn ghost sm addrow" data-add="${s.k}">+ Add ${s.hours?'another job':'a row'}</button>`}
   if(s.type==='checks')h+=`<div class="checks">${s.items.map((it,i)=>`<label><input type="checkbox" id="${s.k}-c${i}" data-ci="${i}"${v.checks?.[i]?' checked':''}><span>${esc(it)}</span></label>`).join('')}</div>`;
@@ -1341,7 +1395,7 @@ async function start(){
   if(!LS.get('vdc-name','')||LS.get('vdc-name','')==='VDC Manager')LS.set('vdc-name',me.name);
   st.allowed=(st.owner||me.team==='both')?['bim','layout']:[me.team];
   if(!st.allowed.includes(st.team))st.team=st.allowed[0];
-  st.tab=st.owner?'log':'new';whoBar();
+  st.tab=st.owner?'log':'home';whoBar();
   await Promise.all([loadJobs(),loadReports(true),loadMembers(),loadTimeoff(),loadTasks(),loadThreads(),laReload()]);lastRefresh=Date.now();
   st.ready=true;render()}
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){st.me=null;st.auth='login';render()}});
@@ -1753,7 +1807,7 @@ function viewQuestions(v){if(st.tqErr)return v.innerHTML=tqMissing();
   if(st.openTh){const t=st.threads.find(x=>x.id===st.openTh);if(t)return viewThread(v,t);st.openTh=null}
   const F=st.qf||(st.qf={who:'',show:'open'});
   const list=st.threads.filter(t=>(!F.who||t.member===F.who)&&(F.show==='all'||(F.show==='closed'?t.closed:!t.closed)));
-  v.innerHTML=`<div class="sheet"><div class="hd"><h2>Questions</h2><span class="sub">${st.owner?'Questions to and from the team. Unread ones are marked.':'Ask the VDC Manager anything about a job, PO, or task. Answers show up here.'}</span></div>
+  v.innerHTML=`<div class="sheet"><div class="hd"><h2>Messages</h2><span class="sub">${st.owner?'Questions to and from the team. Unread ones are marked.':'Ask the VDC Manager anything about a job, PO, or task. Answers show up here.'}</span></div>
    <div class="sec noprint"><div class="bar" style="gap:10px;flex-wrap:wrap"><button class="btn red" id="newQ">${st.owner?'+ Send a question':'+ Ask a question'}</button><span class="grow"></span>
     <div class="seg" role="group" aria-label="Show">${[['open','Open'],['closed','Answered'],['all','All']].map(([k,l])=>`<button data-qs="${k}" aria-pressed="${F.show===k}">${l}</button>`).join('')}</div></div>
     ${st.owner?`<div class="fields" style="margin-top:12px"><label class="f"><span>Person</span><select id="qf-who"><option value="">Everyone</option>${(st.members||[]).filter(m=>m.role!=='admin').map(m=>`<option value="${esc(m.user_id)}"${m.user_id===F.who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label></div>`:''}</div>
@@ -2012,8 +2066,66 @@ function rfiForm(x,items){const due=x.row?.due_date||'';const done=x.status==='D
   overlay.onclose=()=>overlay('');$('#rfNo').onclick=()=>overlay('');
   $('#rfF').onsubmit=async e=>{e.preventDefault();const ok=await rfiSave(x,{start_date:$('#rfS').value||null,due_date:$('#rfD').value||null,status:$('#rfSt').value,related_key:$('#rfG').value||null,note:$('#rfN').value.trim()||null});if(ok){overlay('');toast('RFI saved');render()}}}
 
+
+/* ---------- HOME (team members): what's due today, what's on my plate, messages, who's out ---------- */
+function viewHome(v){const td=today();const me=st.me||{};const first=(me.name||'').split(' ')[0]||'there';
+  const fS=d=>{const x=parseD(d);return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}`};
+  const hr=new Date().getHours();const hello=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  const mine=allReports().filter(r=>r._uid===st.uid);
+  const todays=mine.find(r=>r.kind==='daily'&&r.date===td);
+  const ws=weekStart(),we=addDays(ws,6);const dow=parseD(td).getDay();
+  const outDays=new Set();(st.off||[]).filter(o=>o.user_id===st.uid&&o.part==='full').forEach(o=>{for(let d=o.start_date;d<=o.end_date;d=addDays(d,1))outDays.add(d)});
+  const have=new Set(mine.filter(r=>r.kind==='daily').map(r=>r.date));
+  const missed=workdays(ws,addDays(td,-1)).filter(d=>d>=ws&&!have.has(d)&&!outDays.has(d));
+  const weekly=mine.find(r=>r.kind==='weekly'&&r.date>=ws&&r.date<=we);
+  const outToday=outDays.has(td);const workday=dow>0&&dow<6;
+  /* on my plate: tasks + look-ahead items */
+  const plate=[];
+  (st.tasks||[]).filter(t=>t.assignee===st.uid&&t.status!=='done').forEach(t=>plate.push({kind:'Task',id:t.id,title:t.title,job:t.job,po:t.po,due:t.due,status:TSTAT[t.status],go:'mytasks',done:async()=>setTaskStatus(t,'done')}));
+  (st.look||[]).filter(r=>r.status!=='Done').forEach(r=>plate.push({kind:String(r.source_key||'').startsWith('r|')?'RFI':'Look-ahead',id:r.id,title:r.title,job:r.job,due:r.due_date,status:r.status,go:'mylook',done:async()=>{const {error}=await sb.from('vdc_lookahead').update({status:'Done'}).eq('id',r.id);if(error){toast(error.message);return}await laReload();toast('Marked done');render()}}));
+  plate.sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999')));
+  const dueTxt=d=>{if(!d)return'<span class="muted">No date</span>';if(d<td)return`<span class="pill bad">Late · ${esc(fS(d))}</span>`;if(d===td)return'<span class="pill new">Today</span>';return esc(fS(d))};
+  const unread=(st.threads||[]).filter(thUnread);
+  const offWeek=(st.off||[]).filter(o=>o.end_date>=ws&&o.start_date<=we&&o.user_id!==st.uid);
+  const card=(cls,html)=>`<div class="hcard ${cls}">${html}</div>`;
+  const dailyCard=outToday?card('ok',`<b>You’re marked out today.</b><div class="muted">No daily needed.</div>`)
+    :todays?card('ok',`<div class="hc-ic">✓</div><div class="grow"><b>Today’s daily is in.</b><div class="muted">Sent ${esc(new Date(todays.submittedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. You can still fix it for 7 days.</div></div><button class="btn ghost sm" id="hEdit">Fix it</button>`)
+    :card(workday?'due':'',`<div class="grow"><b>${workday?'Today’s daily isn’t in yet.':'No daily needed today.'}</b><div class="muted">${workday?(st.team==='layout'?'Send it before you leave the job.':'Due by 3:30 PM.'):'Unless you worked. Then fill one out.'}</div></div><button class="btn ${workday?'red':'ghost'}" id="hDaily">Fill out today’s daily</button>`);
+  const missedCard=missed.length?card('late',`<div class="grow"><b>Missing ${missed.length===1?'a daily':missed.length+' dailies'} this week:</b> ${missed.map(d=>`<button class="btn ghost sm" data-backfill="${d}">${esc(fS(d))}</button>`).join(' ')}<div class="muted">You can only go back one week, so catch these up now.</div></div>`):'';
+  const weeklyCard=weekly?card('ok',`<div class="hc-ic">✓</div><div class="grow"><b>This week’s weekly is in.</b></div>`):(dow>=4||dow===0)?card('due',`<div class="grow"><b>Weekly report is due Friday.</b><div class="muted">It fills itself in from your dailies.</div></div><button class="btn ghost sm" id="hWeekly">Start the weekly</button>`):'';
+  v.innerHTML=`<div class="hhead"><h2>${hello}, ${esc(first)}</h2><span class="muted">${esc(fmtD(td))}</span></div>
+   <div class="hcards">${dailyCard}${missedCard}${weeklyCard}</div>
+   <div class="sheet"><div class="hd"><h2>On my plate</h2><span class="sub">Tasks and look-ahead items the VDC Manager has you on, soonest first</span><span class="grow"></span><button class="btn ghost sm" id="hWork">See all</button></div>
+    ${plate.length?`<div class="plate">${plate.slice(0,8).map((x,i)=>`<div class="prow${x.due&&x.due<td?' late':''}"><span class="pill lock">${x.kind}</span><div class="grow"><b>${esc(x.title)}</b><div class="muted lasub">${[x.job?jobLabel(x.job):'',x.po?'PO '+x.po:'',x.status||''].filter(Boolean).map(esc).join(' · ')}</div></div><div class="pdue">${dueTxt(x.due)}</div><button class="btn ghost sm" data-pgo="${x.go}">Open</button><button class="btn ghost sm" data-pdone="${i}" aria-label="Mark done: ${esc(x.title)}">✓ Done</button></div>`).join('')}</div>${plate.length>8?`<p class="muted" style="margin:8px 16px 12px">+ ${plate.length-8} more in My Work</p>`:''}`
+     :`<div class="sec"><p class="muted" style="margin:0">Nothing assigned right now. If you’re not sure what’s next, send the VDC Manager a message.</p></div>`}</div>
+   <div class="hsplit">
+    <div class="sheet"><div class="hd"><h2>Messages</h2>${unread.length?`<span class="pill bad">${unread.length} new</span>`:''}</div><div class="sec">
+     ${unread.length?unread.slice(0,3).map(t=>`<button class="hmsg" data-th="${esc(t.id)}"><b>${esc(t.subject)}</b><span class="muted">${esc(t.last_body||'')}</span></button>`).join(''):'<p class="muted" style="margin:0 0 10px">No new messages.</p>'}
+     <button class="btn ghost sm" id="hAsk">Ask the VDC Manager a question</button></div></div>
+    <div class="sheet"><div class="hd"><h2>Out this week</h2></div><div class="sec">
+     ${offWeek.length?offWeek.map(o=>`<div class="lasub" style="margin-bottom:4px"><b>${esc(o.name)}</b> · ${esc(fmtRange(o))}${o.part!=='full'?' ('+(o.part==='am'?'morning':'afternoon')+')':''}</div>`).join(''):'<p class="muted" style="margin:0 0 10px">Nobody else is out.</p>'}
+     <button class="btn ghost sm" id="hOff">Request time off</button></div></div></div>
+   <details class="sheet howto"><summary><b>How this app works</b> <span class="muted">· tap to open</span></summary><div class="sec"><ol>
+     <li><b>Every day:</b> fill out a <b>daily</b> on the Reports tab before you leave. Projects, hours, what you did. Only fill in the extra sections that apply.</li>
+     <li><b>Friday:</b> send the <b>weekly</b>. Tap “Fill from this week’s dailies” and check it over.</li>
+     <li><b>Made a mistake?</b> Fix any report for 7 days under Reports → Reports I’ve sent. After that it locks.</li>
+     <li><b>My Work</b> has the tasks and look-ahead items you’re responsible for. Keep the dates and status current, and hit ✓ when it’s done.</li>
+     <li><b>Questions</b> for the VDC Manager go in Messages instead of a text, so the answer stays with the job.</li>
+     <li><b>Time off:</b> put it on the Time Off calendar. Give 72 hours’ notice when you can.</li></ol></div></details>`;
+  const newDaily=(date)=>{if(st.editing)endEdit();st.kind='daily';st.prefDate=date||null;st.submitted=null;goTab('new')};
+  $('#hDaily')&&($('#hDaily').onclick=()=>newDaily(null));
+  $('#hEdit')&&($('#hEdit').onclick=()=>startEdit(todays));
+  $('#hWeekly')&&($('#hWeekly').onclick=()=>{if(st.editing)endEdit();st.kind='weekly';st.submitted=null;goTab('new')});
+  v.querySelectorAll('[data-backfill]').forEach(b=>b.onclick=()=>newDaily(b.dataset.backfill));
+  $('#hWork').onclick=()=>goTab('mytasks');
+  v.querySelectorAll('[data-pgo]').forEach(b=>b.onclick=()=>goTab(b.dataset.pgo));
+  v.querySelectorAll('[data-pdone]').forEach(b=>b.onclick=()=>plate[+b.dataset.pdone].done());
+  v.querySelectorAll('.hmsg').forEach(b=>b.onclick=async()=>{st.openTh=b.dataset.th;goTab('questions');st.openTh=b.dataset.th;if(!st.thMsgs[st.openTh])await loadMsgs(st.openTh);render()});
+  $('#hAsk').onclick=()=>askForm({});$('#hOff').onclick=()=>{goTab('timeoff');setTimeout(()=>{const b=$('#addOff');b&&b.click()},50)}}
+
 (()=>{const el=document.createElement('style');el.id='laPage';document.head.appendChild(el);
   const set=()=>{el.textContent=st.tab==='ahead3'?LA_PAGE_CSS:''};window.addEventListener('beforeprint',set);window.matchMedia&&window.matchMedia('print').addEventListener?.('change',e=>{if(e.matches)set()});})();
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.opensec');if(!b)return;const sec=b.closest('.sec');sec.classList.remove('closed');b.remove();const f=sec.querySelector('input,select,textarea');f&&f.focus()});
 render();start();
 
 </script>
