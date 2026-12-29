@@ -523,8 +523,11 @@ table.ladtbl td:first-child{padding-left:12px}
 .cbody{display:inline-block;text-align:left;background:var(--tint);border-radius:14px;padding:8px 12px;overflow-wrap:anywhere;font-size:14.5px}
 .cmsg.me .cbody{background:var(--navy);color:#fff}
 .ctime{font-size:11px;color:var(--muted);margin:2px 6px 0}
+.ctrayhint{flex-basis:100%;font-size:12px;color:var(--muted)}
+.cttl{font-size:11px;color:var(--muted);margin:1px 6px 3px}.cmsg.me .cttl{text-align:right}
+.cmsg.me .cexp{margin-left:auto}.cexp{display:flex;width:max-content;max-width:100%;align-items:center;gap:6px;font-size:13px;font-style:italic;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:6px 12px;margin-bottom:3px}
 .chatpic{flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}.chatpic:hover{color:var(--fg);border-color:var(--muted)}
-.chattray{display:flex;gap:8px;padding:10px 12px 0;border-top:1px solid var(--line);overflow-x:auto}
+.chattray{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0;border-top:1px solid var(--line);overflow-x:auto}
 .ctray{position:relative;flex:none;width:72px;height:72px;border-radius:8px;overflow:hidden;background:var(--tint)}.ctray img{width:100%;height:100%;object-fit:cover}.ctray.busy img{opacity:.5}
 .ctray button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgb(0 0 0 / .65);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .ctgif{position:absolute;left:4px;bottom:4px;background:rgb(0 0 0 / .65);color:#fff;font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px}
@@ -2541,20 +2544,27 @@ function chatPaint(){const el=$('#chatMsgs');const c=st.chats.find(x=>x.id===st.
   el.innerHTML=ms.map(m=>{const d=new Date(m.created_at);const day=iso(d);const me=m.author===st.uid;let h='';
     if(day!==lastDay){h+=`<div class="chatday"><span>${day===td?'Today':day===addDays(td,-1)?'Yesterday':esc(fmtD(day))}</span></div>`;lastDay=day;lastAuth=''}
     const cont=lastAuth===m.author&&d-lastT<5*60000;lastAuth=m.author;lastT=d;
-    return h+`<div class="cmsg${me?' me':''}${cont?' cont':''}">${!me&&!cont&&(c.kind==='group'||!chatMine(c))?`<div class="cname">${esc(m.author_name||'Team member')}</div>`:''}${chatAttHtml(m.attachments)}${m.body?`<div class="cbody">${esc(m.body).replace(/\n/g,'<br>')}</div>`:''}${cont?'':`<div class="ctime">${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</div>`}</div>`}).join('');
+    return h+`<div class="cmsg${me?' me':''}${cont?' cont':''}">${!me&&!cont&&(c.kind==='group'||!chatMine(c))?`<div class="cname">${esc(m.author_name||'Team member')}</div>`:''}${chatAttHtml(m.attachments,m.created_at,me)}${m.body?`<div class="cbody">${esc(m.body).replace(/\n/g,'<br>')}</div>`:''}${cont?'':`<div class="ctime">${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</div>`}</div>`}).join('');
   el.scrollTop=el.scrollHeight;
   el.querySelectorAll('img.cimg').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(el.scrollHeight-el.scrollTop-el.clientHeight<400)el.scrollTop=el.scrollHeight},{once:true});im.onclick=()=>chatLightbox(im.dataset.path)});
   chatSignUrls(ms)}
 /* ---------- chat photos & GIFs ---------- */
 st.chatUrls={};st.chatFiles=[];
-const chatAttLabel=a=>!a||!a.length?'':a.some(x=>x.mime==='image/gif')?'GIF':a.length>1?a.length+' photos':'Photo';
-function chatAttHtml(a){if(!Array.isArray(a)||!a.length)return'';
+const chatAttLabel=a=>!a||!a.length?'':a.every(x=>x.mime==='image/gif')?(a.length>1?a.length+' GIFs':'GIF'):a.length>1?a.length+' photos':'Photo';
+const CHAT_TTL=24*3600*1000;
+const chatAttLeft=t=>new Date(t).getTime()+CHAT_TTL-Date.now();
+function chatAttHtml(a,t,me){if(!Array.isArray(a)||!a.length)return'';const left=t?chatAttLeft(t):CHAT_TTL;
+  if(left<=0){const lb=chatAttLabel(a);return `<div class="cexp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(lb)} expired</div>`}
+  const hrs=Math.floor(left/3600000),mins=Math.max(1,Math.ceil(left/60000));
   return `<div class="cimgs n${Math.min(a.length,4)}">${a.map(x=>{const u=st.chatUrls[x.path]?.url;const r=x.w&&x.h?x.w/x.h:1.33;
-    return u?`<img class="cimg" src="${esc(u)}" data-path="${esc(x.path)}" alt="${x.mime==='image/gif'?'GIF':'Photo'}" loading="lazy" style="aspect-ratio:${r.toFixed(3)}">`:`<div class="cimg ph" style="aspect-ratio:${r.toFixed(3)}"></div>`}).join('')}</div>`}
-async function chatSignUrls(ms){const now=Date.now();const need=[...new Set(ms.flatMap(m=>(m.attachments||[]).map(x=>x.path)).filter(p=>!st.chatUrls[p]||st.chatUrls[p].exp<now+60000))];if(!need.length)return;
-  const {data,error}=await sb.storage.from('vdc-chat').createSignedUrls(need,6*3600);if(error||!Array.isArray(data))return;
-  data.forEach(d=>{if(d.signedUrl)st.chatUrls[d.path]={url:d.signedUrl,exp:now+6*3600*1000-120000}});chatPaint()}
-function chatLightbox(path){const u=st.chatUrls[path]?.url;if(!u)return;
+    return u?`<img class="cimg" src="${esc(u)}" data-path="${esc(x.path)}" alt="${x.mime==='image/gif'?'GIF':'Photo'}" loading="lazy" style="aspect-ratio:${r.toFixed(3)}">`:`<div class="cimg ph" style="aspect-ratio:${r.toFixed(3)}"></div>`}).join('')}</div><div class="cttl">Disappears in ${hrs?hrs+'h':mins+'m'}</div>`}
+async function chatSignUrls(ms){const now=Date.now();const live=ms.filter(m=>chatAttLeft(m.created_at)>0);
+  const need=[...new Set(live.flatMap(m=>(m.attachments||[]).map(x=>x.path)).filter(p=>!st.chatUrls[p]||st.chatUrls[p].exp<now+60000))];if(!need.length)return;
+  const {data,error}=await sb.storage.from('vdc-chat').createSignedUrls(need,3600);if(error||!Array.isArray(data))return;
+  let any=false;data.forEach(d=>{if(d.signedUrl){st.chatUrls[d.path]={url:d.signedUrl,exp:now+3600*1000-120000};any=true}});if(any)chatPaint()}
+/* re-check once a minute so photos vanish on time and the countdown stays right */
+setInterval(()=>{if(document.visibilityState==='visible'&&$('#chatMsgs'))chatPaint()},60000);
+function chatLightbox(path){const u=st.chatUrls[path]?.url;if(!u)return;const m=Object.values(st.chatMsgs).flat().find(x=>(x.attachments||[]).some(a=>a.path===path));if(m&&chatAttLeft(m.created_at)<=0){chatPaint();return}
   overlay(`<div class="clight" id="clight"><img src="${esc(u)}" alt=""><div class="clightbar"><a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener" download>Open full size</a><button class="btn sm" id="clX">Close</button></div></div>`);
   overlay.onclose=()=>overlay('');$('#clX').onclick=()=>overlay('');$('#clight').onclick=e=>{if(e.target.id==='clight')overlay('')}}
 async function chatPrep(file){const mime=file.type;
@@ -2571,7 +2581,7 @@ function chatAddFiles(fs){fs=fs.filter(f=>f&&f.type&&f.type.startsWith('image/')
       .catch(e=>{st.chatFiles=st.chatFiles.filter(x=>x!==it);chatTrayPaint();toast(e&&e.message==='big'?'That GIF is too big (15 MB max)':'Couldn’t read that picture. Try a JPG, PNG or GIF.')})});
   chatTrayPaint()}
 function chatTrayPaint(){const t=$('#chatTray');if(!t)return;t.hidden=!st.chatFiles.length;
-  t.innerHTML=st.chatFiles.map((f,i)=>`<div class="ctray${f.ready?'':' busy'}"><img src="${esc(f.url)}" alt="">${f.mime==='image/gif'?'<span class="ctgif">GIF</span>':''}<button type="button" data-rmf="${i}" aria-label="Remove">×</button></div>`).join('');
+  t.innerHTML=`<div class="ctrayhint">Photos & GIFs disappear 24 hours after you send them</div>`+st.chatFiles.map((f,i)=>`<div class="ctray${f.ready?'':' busy'}"><img src="${esc(f.url)}" alt="">${f.mime==='image/gif'?'<span class="ctgif">GIF</span>':''}<button type="button" data-rmf="${i}" aria-label="Remove">×</button></div>`).join('');
   t.querySelectorAll('[data-rmf]').forEach(b=>b.onclick=()=>{const f=st.chatFiles.splice(+b.dataset.rmf,1)[0];if(f&&!Object.values(st.chatUrls).some(x=>x.url===f.url))URL.revokeObjectURL(f.url);chatTrayPaint()})}
 
 
