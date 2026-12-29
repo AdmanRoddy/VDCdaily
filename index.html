@@ -1084,12 +1084,25 @@ function viewOpen(v,back){const o=st.openRep;const r=st.reports.find(x=>x._id===
   const rr=r;
   v.innerHTML=`<div class="bar"><button class="back" id="back">← ${esc(back)}</button><span class="grow"></span>
    <button class="btn ghost sm" id="byPerson">All reports from ${esc(r.name||'this person')}</button>
+   ${st.owner?`<button class="btn ghost sm" id="chgDate" title="Fix the date on this report">Change date</button>`:''}
    <button class="btn ghost sm" onclick="window.print()">Print / Save PDF</button>
    ${st.dl?`<button class="btn ghost sm" id="csvRep">Download CSV</button>`:''}
    <button class="btn sm ${r.reviewed?'ghost':''}" id="revRep">${r.reviewed?'Mark not reviewed':'Mark reviewed'}</button></div>${reportHtml(r)}`;
   $('#back').onclick=()=>{st.openRep=null;render()};
   $('#byPerson').onclick=()=>{st.pf.uid=o.uid;st.openRep=null;st.tab='people';render();window.scrollTo(0,0)};
   $('#revRep').onclick=async()=>{const nv=!r.reviewed;const {error}=await sb.from('vdc_reports').update({reviewed:nv,reviewed_at:nv?new Date().toISOString():null}).eq('id',o.id);if(error){toast('Couldn’t update the review status');return}r.reviewed=nv;toast(nv?'Marked reviewed':'Marked not reviewed');render()};
+  $('#chgDate')&&($('#chgDate').onclick=()=>{
+    overlay(`<div class="panel narrow"><form class="sheet" id="cdF"><div class="hd"><h2>Change the date</h2><span class="sub">${esc(r.name||'')} · ${r.kind==='weekly'?'Weekly':'Daily'} report · dated ${esc(fmtShort(r.date))}</span></div>
+      <div class="sec"><div class="fields"><label class="f full"><span>${r.kind==='weekly'?'Week of':'Date it should be'}</span><input type="date" id="cdD" value="${esc(r.date)}" max="${esc(addDays(today(),r.kind==='weekly'?6:0))}" required></label></div>
+      <p class="muted" id="cdW" style="margin:8px 0 0;font-size:13px"></p></div>
+      <div class="foot"><button type="button" class="btn ghost" id="cdNo">Cancel</button><span class="grow"></span><button class="btn red" type="submit" id="cdOk">Save date</button></div></form></div>`);
+    overlay.onclose=()=>overlay('');$('#cdNo').onclick=()=>overlay('');
+    const chk=()=>{const d=$('#cdD').value;const dup=st.reports.find(x=>x._id!==r._id&&x._uid===r._uid&&x.kind===r.kind&&x.date===d);$('#cdW').textContent=dup?`Heads up: ${(r.name||'they').split(' ')[0]} already has a ${r.kind} dated ${fmtShort(d)}. Both will show for that day.`:''};
+    $('#cdD').oninput=chk;
+    $('#cdF').onsubmit=async e=>{e.preventDefault();const d=$('#cdD').value;if(!d||d===r.date){overlay('');return}
+      $('#cdOk').disabled=true;const {error}=await sb.from('vdc_reports').update({date:d}).eq('id',r._id);
+      if(error){$('#cdOk').disabled=false;toast(error.message||'Couldn’t change the date');return}
+      r.date=d;overlay('');toast('Date changed to '+fmtShort(d));render()}});
   $('#csvRep')&&($('#csvRep').onclick=()=>saveCsv(csv([H,...flatRows(rr)]),`${r.team}-${r.kind}-${r.date}-${(r.name||'report').replace(/\W+/g,'-')}.csv`));
   return true}
 
