@@ -525,6 +525,9 @@ table.ladtbl td:first-child{padding-left:12px}
 .ctime{font-size:11px;color:var(--muted);margin:2px 6px 0}
 .ctrayhint{flex-basis:100%;font-size:12px;color:var(--muted)}
 .cttl{font-size:11px;color:var(--muted);margin:1px 6px 3px}.cmsg.me .cttl{text-align:right}
+.ctime{background:none;border:0;padding:0;font-family:inherit;font-size:11px;line-height:1.4;color:var(--muted);cursor:pointer;display:block;text-align:inherit}.cmsg.me .ctime{margin-left:auto}.ctime:hover{text-decoration:underline}
+.cseen{color:var(--muted)}
+.cseendet{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:4px 0 2px;max-width:280px;line-height:1.45}.cmsg.me .cseendet{margin-left:auto}
 .cmsg.me .cexp{margin-left:auto}.cexp{display:flex;width:max-content;max-width:100%;align-items:center;gap:6px;font-size:13px;font-style:italic;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:6px 12px;margin-bottom:3px}
 .chatpic{flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}.chatpic:hover{color:var(--fg);border-color:var(--muted)}
 .chattray{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0;border-top:1px solid var(--line);overflow-x:auto}
@@ -2466,8 +2469,8 @@ function viewHome(v){const td=today();const me=st.me||{};const first=(me.name||'
 
 /* ---------- MESSAGES: group chats (Everyone / BIM / Layout) and private 1-on-1 messages ---------- */
 st.chats=[];st.chatReads={};st.chatMsgs={};st.roster=[];st.openChat=st.openChat||null;st.chatErr=false;
-async function loadChats(){try{const [c,r]=await Promise.all([sb.from('vdc_chats').select('*').order('updated_at',{ascending:false}),sb.from('vdc_chat_reads').select('chat_id,read_at')]);
-  if(c.error){st.chatErr=true;return}st.chatErr=false;st.chats=Array.isArray(c.data)?c.data:[];st.chatReads={};(Array.isArray(r.data)?r.data:[]).forEach(x=>st.chatReads[x.chat_id]=x.read_at);
+async function loadChats(){try{const [c,r]=await Promise.all([sb.from('vdc_chats').select('*').order('updated_at',{ascending:false}),sb.from('vdc_chat_reads').select('chat_id,user_id,read_at')]);
+  if(c.error){st.chatErr=true;return}st.chatErr=false;st.chats=Array.isArray(c.data)?c.data:[];st.chatReads={};st.chatSeen={};(Array.isArray(r.data)?r.data:[]).forEach(x=>{(st.chatSeen[x.chat_id]=st.chatSeen[x.chat_id]||{})[x.user_id]=x.read_at;if(!x.user_id||x.user_id===st.uid)st.chatReads[x.chat_id]=x.read_at});
   if(!st.roster.length){const {data}=await sb.rpc('vdc_roster');st.roster=Array.isArray(data)?data:[]}
   chatLive()}catch(e){st.chatErr=true}}
 const rosterName=uid=>st.roster.find(m=>m.user_id===uid)?.name||'Team member';
@@ -2477,7 +2480,7 @@ const chatTitle=c=>c.kind==='group'?(c.title||{all:'Everyone',bim:'BIM team',lay
 const chatUnread=c=>chatMine(c)&&!!c.last_author&&c.last_author!==st.uid&&(!st.chatReads[c.id]||c.updated_at>st.chatReads[c.id]);
 const chatWho=c=>c.kind==='dm'?(chatMine(c)?'Direct message':'View only'):c.team==='all'?'Whole group':c.team==='bim'?'BIM team + VDC Manager':'Layout crew + VDC Manager';
 async function loadChatMsgs(id){const {data,error}=await sb.from('vdc_chat_msgs').select('*').eq('chat_id',id).order('created_at',{ascending:false}).limit(200);if(!error)st.chatMsgs[id]=(data||[]).reverse()}
-async function markChatRead(c){const now=new Date().toISOString();st.chatReads[c.id]=now;await sb.from('vdc_chat_reads').upsert({chat_id:c.id,user_id:st.uid,read_at:now});tabs()}
+async function markChatRead(c){const now=new Date().toISOString();st.chatReads[c.id]=now;(st.chatSeen[c.id]=st.chatSeen[c.id]||{})[st.uid]=now;await sb.from('vdc_chat_reads').upsert({chat_id:c.id,user_id:st.uid,read_at:now});tabs()}
 let chatSub=null;
 function chatLive(){if(chatSub||!sb.channel)return;
   chatSub=sb.channel('vdc-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'vdc_chat_msgs'},p=>{const m=p.new;if(!m)return;
@@ -2486,7 +2489,26 @@ function chatLive(){if(chatSub||!sb.channel)return;
     st.chats.sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)));
     const list=st.chatMsgs[m.chat_id];if(list&&!list.some(x=>x.id===m.id))list.push(m);
     if(st.tab==='questions'&&st.openChat===m.chat_id&&document.visibilityState==='visible'){markChatRead(c);chatPaint()}else tabs();
-    if(st.tab==='questions')chatListPaint()}).subscribe()}
+    if(st.tab==='questions')chatListPaint()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'vdc_chat_reads'},p=>{const r=p.new;if(!r||!r.chat_id||!r.user_id)return;
+    (st.chatSeen[r.chat_id]=st.chatSeen[r.chat_id]||{})[r.user_id]=r.read_at;if(r.user_id===st.uid){st.chatReads[r.chat_id]=r.read_at;tabs()}
+    if(st.tab==='questions'&&st.openChat===r.chat_id)chatPaint()}).subscribe()}
+st.chatSeen={};st.seenOpen=null;
+/* who's in a chat (for read receipts) */
+function chatAudience(c){if(c.kind==='dm')return(c.members||[]).slice();
+  return st.roster.filter(m=>c.team==='all'||m.role==='admin'||m.team===c.team||m.team==='both').map(m=>m.user_id)}
+const firstName=uid=>rosterName(uid).split(' ')[0];
+function chatSeenBy(c,m){const t=new Date(m.created_at).getTime();const seen=st.chatSeen[c.id]||{};
+  const aud=chatAudience(c).filter(u=>u!==m.author);const yes=aud.filter(u=>seen[u]&&new Date(seen[u]).getTime()>=t);
+  return{aud,yes,no:aud.filter(u=>!yes.includes(u)),at:yes.map(u=>seen[u]).sort().pop()}}
+function seenLine(c,m){const s=chatSeenBy(c,m);if(!s.aud.length)return'';
+  if(!s.yes.length)return'Delivered';
+  if(c.kind==='dm')return'Seen '+new Date(s.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  if(!s.no.length)return'Seen by everyone';
+  const n=s.yes.map(firstName);return'Seen by '+(n.length>4?n.slice(0,3).join(', ')+' +'+(n.length-3):n.join(', '))}
+function seenDetail(c,m){const s=chatSeenBy(c,m);if(!s.aud.length)return'';
+  const nm=a=>a.map(firstName).join(', ');
+  return `<div class="cseendet">${s.yes.length?`<div><b>Seen:</b> ${esc(nm(s.yes))}</div>`:''}${s.no.length?`<div><b>Not yet:</b> ${esc(nm(s.no))}</div>`:''}</div>`}
 async function openDM(uid,prefill){if(!uid){toast('Couldn’t find that person');return}if(uid===st.uid){toast('That’s you');return}
   const pair=[st.uid,uid].sort();let c=st.chats.find(x=>x.kind==='dm'&&(x.members||[]).slice().sort().join()===pair.join());
   if(!c){const {data,error}=await sb.from('vdc_chats').insert({kind:'dm',members:pair}).select('*').single();
@@ -2540,12 +2562,14 @@ async function chatPanePaint(){const el=$('#chatPane');if(!el)return;const c=st.
   if(window.matchMedia('(pointer:fine)').matches)ta.focus()}
 function chatPaint(){const el=$('#chatMsgs');const c=st.chats.find(x=>x.id===st.openChat);if(!el||!c)return;const ms=st.chatMsgs[c.id]||[];const td=today();
   if(!ms.length){el.innerHTML=`<div class="chatempty"><p class="muted">No messages yet. Say something to get it started.</p></div>`;return}
-  let lastDay='',lastAuth='',lastT=0;
-  el.innerHTML=ms.map(m=>{const d=new Date(m.created_at);const day=iso(d);const me=m.author===st.uid;let h='';
+  let lastDay='',lastAuth='',lastT=0;const near=!el.dataset.chat||el.dataset.chat!==c.id||el.scrollHeight-el.scrollTop-el.clientHeight<150;const keep=el.scrollTop;
+  let myLast=-1;ms.forEach((m,i)=>{if(m.author===st.uid)myLast=i});const nextOther=i=>ms.slice(i+1).some(x=>x.author!==st.uid);
+  el.innerHTML=ms.map((m,mi)=>{const d=new Date(m.created_at);const day=iso(d);const me=m.author===st.uid;let h='';
     if(day!==lastDay){h+=`<div class="chatday"><span>${day===td?'Today':day===addDays(td,-1)?'Yesterday':esc(fmtD(day))}</span></div>`;lastDay=day;lastAuth=''}
     const cont=lastAuth===m.author&&d-lastT<5*60000;lastAuth=m.author;lastT=d;
-    return h+`<div class="cmsg${me?' me':''}${cont?' cont':''}">${!me&&!cont&&(c.kind==='group'||!chatMine(c))?`<div class="cname">${esc(m.author_name||'Team member')}</div>`:''}${chatAttHtml(m.attachments,m.created_at,me)}${m.body?`<div class="cbody">${esc(m.body).replace(/\n/g,'<br>')}</div>`:''}${cont?'':`<div class="ctime">${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</div>`}</div>`}).join('');
-  el.scrollTop=el.scrollHeight;
+    return h+`<div class="cmsg${me?' me':''}${cont?' cont':''}">${!me&&!cont&&(c.kind==='group'||!chatMine(c))?`<div class="cname">${esc(m.author_name||'Team member')}</div>`:''}${chatAttHtml(m.attachments,m.created_at,me)}${m.body?`<div class="cbody">${esc(m.body).replace(/\n/g,'<br>')}</div>`:''}${cont&&st.seenOpen!==m.id&&!(mi===myLast)?'':`<button type="button" class="ctime" data-seen="${esc(m.id)}" title="See who’s seen this">${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}${mi===myLast&&!nextOther(mi)?`<span class="cseen"> · ${esc(seenLine(c,m))}</span>`:''}</button>`}${st.seenOpen===m.id?seenDetail(c,m):''}</div>`}).join('');
+  el.dataset.chat=c.id;el.scrollTop=near?el.scrollHeight:keep;
+  el.querySelectorAll('[data-seen]').forEach(b=>b.onclick=()=>{st.seenOpen=st.seenOpen===b.dataset.seen?null:b.dataset.seen;chatPaint()});
   el.querySelectorAll('img.cimg').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(el.scrollHeight-el.scrollTop-el.clientHeight<400)el.scrollTop=el.scrollHeight},{once:true});im.onclick=()=>chatLightbox(im.dataset.path)});
   chatSignUrls(ms)}
 /* ---------- chat photos & GIFs ---------- */
