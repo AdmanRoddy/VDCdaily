@@ -523,6 +523,17 @@ table.ladtbl td:first-child{padding-left:12px}
 .cbody{display:inline-block;text-align:left;background:var(--tint);border-radius:14px;padding:8px 12px;overflow-wrap:anywhere;font-size:14.5px}
 .cmsg.me .cbody{background:var(--navy);color:#fff}
 .ctime{font-size:11px;color:var(--muted);margin:2px 6px 0}
+.chatpic{flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}.chatpic:hover{color:var(--fg);border-color:var(--muted)}
+.chattray{display:flex;gap:8px;padding:10px 12px 0;border-top:1px solid var(--line);overflow-x:auto}
+.ctray{position:relative;flex:none;width:72px;height:72px;border-radius:8px;overflow:hidden;background:var(--tint)}.ctray img{width:100%;height:100%;object-fit:cover}.ctray.busy img{opacity:.5}
+.ctray button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgb(0 0 0 / .65);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.ctgif{position:absolute;left:4px;bottom:4px;background:rgb(0 0 0 / .65);color:#fff;font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px}
+.chattray+.chatcomp{border-top:0}
+.cimgs{display:grid;gap:3px;width:min(280px,100%);border-radius:14px;overflow:hidden;margin-bottom:3px}.cmsg.me .cimgs{margin-left:auto}
+.cimgs.n2,.cimgs.n3,.cimgs.n4{grid-template-columns:1fr 1fr}.cimgs.n2 .cimg,.cimgs.n3 .cimg,.cimgs.n4 .cimg{aspect-ratio:1!important}.cimgs.n3 .cimg:first-child{grid-column:span 2;aspect-ratio:2!important}
+.cimg{display:block;width:100%;max-height:360px;object-fit:cover;cursor:zoom-in;background:var(--tint)}.cimg.ph{cursor:default}
+.chatpane.dropping{outline:3px dashed var(--focus);outline-offset:-6px}
+.clight{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgb(0 0 0 / .85)}.clight img{max-width:100%;max-height:calc(100vh - 90px);object-fit:contain;border-radius:6px}.clightbar{display:flex;gap:8px}.clight .btn.ghost{background:#fff;color:#0b2339}
 .chatcomp{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line)}
 .chatcomp textarea{resize:none;min-height:42px;max-height:160px}
 .chatempty{margin:auto;text-align:center;padding:24px;max-width:340px}
@@ -2499,16 +2510,29 @@ async function chatPanePaint(){const el=$('#chatPane');if(!el)return;const c=st.
   const ro=!chatMine(c);const others=c.kind==='group'?st.roster.filter(m=>c.team==='all'||m.role==='admin'||m.team===c.team||m.team==='both').map(m=>m.name.split(' ')[0]).join(', '):ro?'Between them · you can read it, but only they can post':(TEAMN[st.roster.find(m=>m.user_id===(c.members||[]).find(u=>u!==st.uid))?.team]||'Direct message');
   el.innerHTML=`<div class="chatpanehd"><button class="back chatback" id="chatBack">← Chats</button><div><b>${esc(chatTitle(c))}</b><div class="muted" style="font-size:12.5px">${esc(others)}</div></div></div>
    <div class="chatmsgs" id="chatMsgs"><div class="muted" style="padding:20px">Loading…</div></div>
-   ${ro?'<div class="chatro-foot">View only. This is a conversation between team members.</div>':`<form class="chatcomp" id="chatForm"><textarea id="chatIn" rows="1" maxlength="4000" placeholder="Message ${esc(chatTitle(c))}" aria-label="Message"></textarea><button class="btn red" type="submit" id="chatSend">Send</button></form>`}`;
+   ${ro?'<div class="chatro-foot">View only. This is a conversation between team members.</div>':`<div class="chattray" id="chatTray" hidden></div><form class="chatcomp" id="chatForm"><input type="file" id="chatFile" accept="image/*" multiple hidden><button type="button" class="chatpic" id="chatPic" title="Add photos or GIFs" aria-label="Add photos or GIFs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 9"/></svg></button><textarea id="chatIn" rows="1" maxlength="4000" placeholder="Message ${esc(chatTitle(c))}" aria-label="Message"></textarea><button class="btn red" type="submit" id="chatSend">Send</button></form>`}`;
   $('#chatBack').onclick=()=>{st.openChat=null;$('.chatwrap')?.classList.remove('showpane');chatListPaint();chatPanePaint()};
   const ta=$('#chatIn');if(!ta){if(!st.chatMsgs[c.id])await loadChatMsgs(c.id);chatPaint();return}if(st.chatPrefill){ta.value=st.chatPrefill;st.chatPrefill=''}
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,160)+'px'};ta.oninput=grow;grow();
   ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();$('#chatForm').requestSubmit()}};
-  $('#chatForm').onsubmit=async e=>{e.preventDefault();const body=ta.value.trim();if(!body)return;const b=$('#chatSend');b.disabled=true;
-    const {data,error}=await sb.from('vdc_chat_msgs').insert({chat_id:c.id,body}).select('*').single();b.disabled=false;
-    if(error){toast(error.message||'Couldn’t send. Check your connection.');return}ta.value='';grow();ta.focus();pushSend({type:'chat',id:data.id});
+  st.chatFiles=[];chatTrayPaint();
+  $('#chatPic').onclick=()=>$('#chatFile').click();
+  $('#chatFile').onchange=e=>{chatAddFiles([...e.target.files]);e.target.value=''};
+  ta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();chatAddFiles(fs)}});
+  const pane=$('#chatPane');pane.ondragover=e=>{if([...(e.dataTransfer?.items||[])].some(i=>i.kind==='file')){e.preventDefault();pane.classList.add('dropping')}};
+  pane.ondragleave=e=>{if(!pane.contains(e.relatedTarget))pane.classList.remove('dropping')};
+  pane.ondrop=e=>{pane.classList.remove('dropping');const fs=[...(e.dataTransfer?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();chatAddFiles(fs)}};
+  $('#chatForm').onsubmit=async e=>{e.preventDefault();const body=ta.value.trim();const files=st.chatFiles.slice();if(!body&&!files.length)return;if(files.some(f=>!f.ready)){toast('Still getting the photo ready…');return}const b=$('#chatSend');b.disabled=true;
+    let attachments=[];
+    if(files.length){b.textContent='Sending…';try{attachments=await Promise.all(files.map(async f=>{const ext=f.mime==='image/gif'?'gif':f.mime==='image/png'?'png':f.mime==='image/webp'?'webp':'jpg';
+        const path=`${c.id}/${st.uid}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+        const {error}=await sb.storage.from('vdc-chat').upload(path,f.blob,{contentType:f.mime,cacheControl:'31536000',upsert:false});if(error)throw error;
+        st.chatUrls[path]={url:f.url,exp:Infinity};return{path,mime:f.mime,w:f.w,h:f.h}}))}
+      catch(err){b.disabled=false;b.textContent='Send';toast('Couldn’t upload the photo. Check your connection.');return}}
+    const {data,error}=await sb.from('vdc_chat_msgs').insert({chat_id:c.id,body:body||null,attachments}).select('*').single();b.disabled=false;b.textContent='Send';
+    if(error){toast(error.message||'Couldn’t send. Check your connection.');return}ta.value='';grow();st.chatFiles=[];chatTrayPaint();if(window.matchMedia('(pointer:fine)').matches)ta.focus();pushSend({type:'chat',id:data.id});
     const list=st.chatMsgs[c.id]=st.chatMsgs[c.id]||[];if(!list.some(x=>x.id===data.id))list.push(data);
-    Object.assign(c,{updated_at:data.created_at,last_author:st.uid,last_author_name:data.author_name,last_body:body.slice(0,200)});st.chatReads[c.id]=data.created_at;chatPaint();chatListPaint()};
+    Object.assign(c,{updated_at:data.created_at,last_author:st.uid,last_author_name:data.author_name,last_body:(body||chatAttLabel(attachments)).slice(0,200)});st.chatReads[c.id]=data.created_at;chatPaint();chatListPaint()};
   if(!st.chatMsgs[c.id])await loadChatMsgs(c.id);chatPaint();if(chatUnread(c)||!st.chatReads[c.id])markChatRead(c);
   if(window.matchMedia('(pointer:fine)').matches)ta.focus()}
 function chatPaint(){const el=$('#chatMsgs');const c=st.chats.find(x=>x.id===st.openChat);if(!el||!c)return;const ms=st.chatMsgs[c.id]||[];const td=today();
@@ -2517,8 +2541,38 @@ function chatPaint(){const el=$('#chatMsgs');const c=st.chats.find(x=>x.id===st.
   el.innerHTML=ms.map(m=>{const d=new Date(m.created_at);const day=iso(d);const me=m.author===st.uid;let h='';
     if(day!==lastDay){h+=`<div class="chatday"><span>${day===td?'Today':day===addDays(td,-1)?'Yesterday':esc(fmtD(day))}</span></div>`;lastDay=day;lastAuth=''}
     const cont=lastAuth===m.author&&d-lastT<5*60000;lastAuth=m.author;lastT=d;
-    return h+`<div class="cmsg${me?' me':''}${cont?' cont':''}">${!me&&!cont&&(c.kind==='group'||!chatMine(c))?`<div class="cname">${esc(m.author_name||'Team member')}</div>`:''}<div class="cbody">${esc(m.body).replace(/\n/g,'<br>')}</div>${cont?'':`<div class="ctime">${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</div>`}</div>`}).join('');
-  el.scrollTop=el.scrollHeight}
+    return h+`<div class="cmsg${me?' me':''}${cont?' cont':''}">${!me&&!cont&&(c.kind==='group'||!chatMine(c))?`<div class="cname">${esc(m.author_name||'Team member')}</div>`:''}${chatAttHtml(m.attachments)}${m.body?`<div class="cbody">${esc(m.body).replace(/\n/g,'<br>')}</div>`:''}${cont?'':`<div class="ctime">${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</div>`}</div>`}).join('');
+  el.scrollTop=el.scrollHeight;
+  el.querySelectorAll('img.cimg').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(el.scrollHeight-el.scrollTop-el.clientHeight<400)el.scrollTop=el.scrollHeight},{once:true});im.onclick=()=>chatLightbox(im.dataset.path)});
+  chatSignUrls(ms)}
+/* ---------- chat photos & GIFs ---------- */
+st.chatUrls={};st.chatFiles=[];
+const chatAttLabel=a=>!a||!a.length?'':a.some(x=>x.mime==='image/gif')?'GIF':a.length>1?a.length+' photos':'Photo';
+function chatAttHtml(a){if(!Array.isArray(a)||!a.length)return'';
+  return `<div class="cimgs n${Math.min(a.length,4)}">${a.map(x=>{const u=st.chatUrls[x.path]?.url;const r=x.w&&x.h?x.w/x.h:1.33;
+    return u?`<img class="cimg" src="${esc(u)}" data-path="${esc(x.path)}" alt="${x.mime==='image/gif'?'GIF':'Photo'}" loading="lazy" style="aspect-ratio:${r.toFixed(3)}">`:`<div class="cimg ph" style="aspect-ratio:${r.toFixed(3)}"></div>`}).join('')}</div>`}
+async function chatSignUrls(ms){const now=Date.now();const need=[...new Set(ms.flatMap(m=>(m.attachments||[]).map(x=>x.path)).filter(p=>!st.chatUrls[p]||st.chatUrls[p].exp<now+60000))];if(!need.length)return;
+  const {data,error}=await sb.storage.from('vdc-chat').createSignedUrls(need,6*3600);if(error||!Array.isArray(data))return;
+  data.forEach(d=>{if(d.signedUrl)st.chatUrls[d.path]={url:d.signedUrl,exp:now+6*3600*1000-120000}});chatPaint()}
+function chatLightbox(path){const u=st.chatUrls[path]?.url;if(!u)return;
+  overlay(`<div class="clight" id="clight"><img src="${esc(u)}" alt=""><div class="clightbar"><a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener" download>Open full size</a><button class="btn sm" id="clX">Close</button></div></div>`);
+  overlay.onclose=()=>overlay('');$('#clX').onclick=()=>overlay('');$('#clight').onclick=e=>{if(e.target.id==='clight')overlay('')}}
+async function chatPrep(file){const mime=file.type;
+  if(mime==='image/gif'){if(file.size>15*1024*1024)throw new Error('big');const bm=await createImageBitmap(file).catch(()=>null);return{blob:file,mime,w:bm?.width||0,h:bm?.height||0}}
+  let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){const u=URL.createObjectURL(file);src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u})}
+  const W=src.width,H=src.height,k=Math.min(1,1600/Math.max(W,H));const w=Math.round(W*k),h=Math.round(H*k);
+  if(k===1&&file.size<1.5*1024*1024&&['image/jpeg','image/png','image/webp'].includes(mime))return{blob:file,mime,w,h};
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(src,0,0,w,h);
+  const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));if(!blob)throw new Error('enc');return{blob,mime:'image/jpeg',w,h}}
+function chatAddFiles(fs){fs=fs.filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length)return;
+  const room=6-st.chatFiles.length;if(room<=0){toast('6 photos per message max');return}if(fs.length>room)toast('Only the first '+room+' were added (6 per message)');
+  fs.slice(0,room).forEach(f=>{const it={ready:false,url:URL.createObjectURL(f),mime:f.type};st.chatFiles.push(it);
+    chatPrep(f).then(r=>{Object.assign(it,r,{ready:true});if(r.blob!==f){URL.revokeObjectURL(it.url);it.url=URL.createObjectURL(r.blob)}chatTrayPaint()})
+      .catch(e=>{st.chatFiles=st.chatFiles.filter(x=>x!==it);chatTrayPaint();toast(e&&e.message==='big'?'That GIF is too big (15 MB max)':'Couldn’t read that picture. Try a JPG, PNG or GIF.')})});
+  chatTrayPaint()}
+function chatTrayPaint(){const t=$('#chatTray');if(!t)return;t.hidden=!st.chatFiles.length;
+  t.innerHTML=st.chatFiles.map((f,i)=>`<div class="ctray${f.ready?'':' busy'}"><img src="${esc(f.url)}" alt="">${f.mime==='image/gif'?'<span class="ctgif">GIF</span>':''}<button type="button" data-rmf="${i}" aria-label="Remove">×</button></div>`).join('');
+  t.querySelectorAll('[data-rmf]').forEach(b=>b.onclick=()=>{const f=st.chatFiles.splice(+b.dataset.rmf,1)[0];if(f&&!Object.values(st.chatUrls).some(x=>x.url===f.url))URL.revokeObjectURL(f.url);chatTrayPaint()})}
 
 
 /* ---------- INSTALLED APP: badges on the tab + app icon, push notifications ---------- */
