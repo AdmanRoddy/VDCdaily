@@ -553,6 +553,15 @@ table.needs .lsub{font-size:12px;font-weight:400}
 @media (max-width:900px){.toolsx{grid-template-columns:1fr}.toolnav{position:static;max-height:none}.tnlist,.tnhelp{display:none}.toolnav .tnsel{display:flex}.tnhd{padding-bottom:8px}}
 @media print{.toolsx{display:block}}
 .ntext p{margin:0 0 10px}.nsteps{margin:0 0 10px;padding-left:20px}.nsteps li{margin:5px 0}
+.pill.upd{background:hsl(215 70% 50% / .16);color:var(--ink);margin-top:3px}
+.mlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
+.mlrow{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.mlrow:first-child{border-top:0}
+.mlrow.late{background:var(--badbg)}.mlrow.now{background:var(--warnbg)}.mlrow.done{opacity:.6}.mlrow.done .mltop b{text-decoration:line-through}
+.mlmain{flex:1;min-width:0}.mltop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mltop b{font-size:15px}
+.mlmeta{font-size:13px;color:var(--muted);margin-top:2px}.mlnote{font-size:13.5px;margin-top:4px;padding-left:10px;border-left:3px solid var(--line)}
+.mlbtns{display:flex;gap:6px;flex:none}
+.ntlog{max-height:220px;overflow-y:auto}.ntli{font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)}.ntli:first-of-type{border-top:0}
+@media (max-width:720px){.mlrow{flex-wrap:wrap}.mlbtns{width:100%}.mlbtns .btn{flex:1}}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
 .subnav button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 14px;cursor:pointer}
 .subnav button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -625,7 +634,7 @@ const NEEDS=['Information / answer','Drawings / sheets','Point file','Model upda
 const NEED_FROM=['VDC Manager','BIM team','Layout crew','PM','GC / other trade'];
 const REQ={k:'requests',title:'What do you need?',opt:1,note:'Information, drawings, point files, material: anything you need from the VDC Manager, the team, or the PM to keep moving.',type:'grid',rows:1,
   cols:[JOB,{k:'need',l:'Need',t:'sel',o:NEEDS},{k:'details',l:'Details',w:1},{k:'from',l:'Needed from',t:'sel',o:NEED_FROM},{k:'by',l:'Needed by',t:'date'}]};
-const AHEAD=(title,note)=>({k:'ahead',title,note:note+' Every item needs a start and due date. This builds the 3-week look-ahead. It carries over to your next daily, so just update it, and set the status to Done when it’s finished.',type:'grid',rows:1,
+const AHEAD=(title,note)=>({k:'ahead',title,opt:1,note:note+' Give each item a start and due date so it lands on the 3-week look-ahead. Open items carry over to your next daily. You can also update them anytime on My Work → Look-ahead.',type:'grid',rows:1,
   cols:[JOB,{k:'what',l:'What’s coming',w:1},{k:'start',l:'Start',t:'date'},{k:'when',l:'Due / finish',t:'date'},{k:'status',l:'Status',t:'sel',o:['On track','At risk','Waiting on info','Done']},{k:'notes',l:'Notes',w:1}]});
 const MATERIAL={k:'material',title:'Material used & needed',opt:1,type:'grid',rows:1,
   cols:[{k:'item',l:'Material / item',w:1},{k:'qty',l:'Qty',t:'num',s:1},{k:'status',l:'Used or needed',t:'sel',o:['Used','Needed','Running low']},JOB]};
@@ -806,7 +815,7 @@ function blankDraft(){const c=sch();const d={date:st.kind==='weekly'?weekEnd(tod
   if(st.kind==='daily'&&!st.editing&&typeof allReports==='function'){
     const prev=allReports().filter(r=>r._uid===st.uid&&r.team===st.team&&r.date<d.date&&(r.secs?.ahead?.rows||r.secs?.work?.rows)).sort((a,b)=>b.date.localeCompare(a.date)||String(b.submittedAt).localeCompare(String(a.submittedAt)))[0];
     if(prev){const live=x=>x&&Object.keys(x).length;
-      const ah=(prev.secs?.ahead?.rows||[]).filter(x=>live(x)&&x.status!=='Done').map(x=>({...x}));
+      const ah=(prev.secs?.ahead?.rows||[]).filter(x=>live(x)&&x.status!=='Done'&&noteState(['a|'+st.uid+'|'+(x.job||'')+'|'+laNorm(x.what)]).status!=='Done').map(x=>{const ns=noteState(['a|'+st.uid+'|'+(x.job||'')+'|'+laNorm(x.what)]);return{...x,...(ns.status?{status:ns.status==='In progress'||ns.status==='Not started'?'On track':ns.status}:{}),...(ns.start?{start:ns.start}:{}),...(ns.due?{when:ns.due}:{})}});
       const wk=st.team==='bim'&&prev.kind==='daily'?(prev.secs?.work?.rows||[]).filter(x=>live(x)&&x.status!=='Complete').map(x=>({job:x.job,area:x.area,del:x.del,status:x.status,notes:x.notes})):[];
       if(ah.length&&d.secs.ahead)d.secs.ahead.rows=ah;
       if(wk.length&&d.secs.work)d.secs.work.rows=wk;
@@ -884,7 +893,7 @@ function carryBanner(){const cr=st.carried;if(!cr||cr.team!==st.team||st.kind!==
   const put=(k,txt)=>{const sec=document.querySelector(`#rform [data-sec="${k}"]`);if(!sec||sec.querySelector('.carry'))return;const h=sec.querySelector('h3');h&&h.insertAdjacentHTML('afterend',`<div class="carry">${txt}</div>`)};
   const from=`your ${cr.kind==='weekly'?'weekly':'daily'} from ${esc(fmtShort(cr.from))}`;
   if(cr.work)put('work',`<b>↻ Carried over from ${from}.</b> Update the status on each one: still <b>In progress</b>, <b>On hold</b>, or <b>Complete</b>. Complete items won’t carry over again. Add anything new you started.`);
-  if(cr.ahead)put('ahead',`<b>↻ Carried over from ${from}.</b> Check the start and due dates and the status. Push a date if it moved. Set <b>Done</b> when it’s finished and it drops off tomorrow. Anything past due has to be updated before you can send.`);
+  if(cr.ahead)put('ahead',`<b>↻ Carried over from ${from}.</b> Check the start and due dates and the status. Push a date if it moved. Set <b>Done</b> when it’s finished and it drops off tomorrow. Anything past due is highlighted.`);
   /* flag rows that are already past due */
   document.querySelectorAll('#rform [data-sec="ahead"] tbody tr').forEach(tr=>{const w=tr.querySelector('[data-k="when"]')?.value;const stt=tr.querySelector('[data-k="status"]')?.value;if(w&&w<td&&stt!=='Done')tr.classList.add('pastdue')})}
 
@@ -904,12 +913,12 @@ function checkDraft(d){const c=sch();const errs=[],warns=[];
   (d.secs.requests?.rows||[]).forEach(r=>{if(Object.keys(r).length&&!r.details)warns.push('A request in “What do you need?” has no details, so the VDC Manager won’t know exactly what to send.')});
   (d.secs.setup?.rows||[]).forEach(r=>{if(Object.keys(r).length&&!r.resid)warns.push('A setup is missing its residuals.')});
   if(st.team==='layout'&&st.kind==='daily'){const ck=d.secs.eod?.checks||{};const miss=EOD_ITEMS.filter((_,i)=>!ck[i]);if(miss.length)warns.push('Not checked off at end of day: '+miss.join('; ')+'.')}
-  if(!st.owner&&d.secs.ahead){const ah=(d.secs.ahead.rows||[]).filter(r=>Object.keys(r).length);const T='Coming down the line';
-    if(!ah.length)errs.push({m:`Add at least one item to “${T}”: what’s next for you, with a start and due date. This is what builds the 3-week look-ahead.`,sec:'ahead'});
-    ah.forEach(r=>{const nm=r.what?`“${r.what}”`:'An item';const miss=[!r.job&&'job #',!r.what&&'what’s coming',!r.start&&'start date',!r.when&&'due date',!r.status&&'status'].filter(Boolean);
-      if(miss.length)errs.push({m:`${nm} in “${T}” needs: ${miss.join(', ')}.`,sec:'ahead'});
-      if(r.start&&r.when&&r.when<r.start)errs.push({m:`${nm} has a due date before its start date.`,sec:'ahead'});
-      if(r.when&&r.status!=='Done'&&r.when<(d.date||today()))errs.push({m:`${nm} was due ${fmtShort(r.when)}. Push the due date or set it to Done.`,sec:'ahead'})})}
+  if(!st.owner&&d.secs.ahead){const ah=(d.secs.ahead.rows||[]).filter(r=>Object.keys(r).length&&(r.what||r.job));const T='Coming down the line';
+    ah.forEach(r=>{const nm=r.what?`“${r.what}”`:'An item';
+      if(!r.what)warns.push(`${nm} in “${T}” has no description.`);
+      else if(!r.when)warns.push(`${nm} has no due date, so it won’t show on the dated part of the look-ahead.`);
+      if(r.start&&r.when&&r.when<r.start)warns.push(`${nm} has a due date before its start date.`);
+      if(r.when&&r.status!=='Done'&&r.when<(d.date||today()))warns.push(`${nm} was due ${fmtShort(r.when)}. Push the date or set it to Done if it’s finished.`)})}
   if(!st.owner&&st.team==='bim'&&st.kind==='daily')(d.secs.work?.rows||[]).forEach(r=>{if(Object.keys(r).length&&!r.status)errs.push({m:`${r.area||r.del||'A row'} in “What you worked on” needs a status (In progress, Complete, or On hold).`,sec:'work'})});
   if(st.kind==='daily'&&d.date>today())warns.push('The date is in the future.');
   return{errs:[...new Map(errs.map(e=>[e.m,e])).values()],warns:[...new Set(warns)]}}
@@ -1567,7 +1576,7 @@ async function loadReports(full){
 async function loadMembers(){if(!st.owner)return;const {data}=await sb.from('vdc_members').select('*').order('name');st.members=data||[]}
 let lastRefresh=0;
 async function refresh(force){if(!st.me)return;if(!force&&Date.now()-lastRefresh<15000)return;lastRefresh=Date.now();
-  await Promise.all([loadJobs(),loadReports(),loadTimeoff(),loadTasks(),loadThreads(),laReload(),loadChats(),st.tab==='accounts'?loadMembers():null]);tabs();rer()}
+  await Promise.all([loadJobs(),loadReports(),loadTimeoff(),loadTasks(),loadThreads(),laReload(),loadChats(),loadLookNotes(),st.tab==='accounts'?loadMembers():null]);tabs();rer()}
 setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
 
@@ -1664,7 +1673,7 @@ async function start(){
   st.allowed=(st.owner||me.team==='both')?['bim','layout']:[me.team];
   if(!st.allowed.includes(st.team))st.team=st.allowed[0];
   st.tab=st.owner?'log':'home';whoBar();
-  await Promise.all([loadJobs(),loadReports(true),loadMembers(),loadTimeoff(),loadTasks(),loadThreads(),laReload(),loadChats()]);lastRefresh=Date.now();
+  await Promise.all([loadJobs(),loadReports(true),loadMembers(),loadTimeoff(),loadTasks(),loadThreads(),laReload(),loadChats(),loadLookNotes()]);lastRefresh=Date.now();
   st.ready=true;render()}
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){st.me=null;st.auth='login';render()}});
 async function persistSecs(r,secs){const {error}=await sb.from('vdc_reports').update({secs}).eq('id',r._id);if(error)throw error}
@@ -1942,7 +1951,7 @@ function dueInfo(t){if(!t.due)return{txt:'No due date',cls:''};const td=today();
 const TSTAT={open:'To do',in_progress:'In progress',done:'Done'};
 const statPill=s=>`<span class="pill ${s==='done'?'rev':s==='in_progress'?'prog':'lock'}">${TSTAT[s]}</span>`;
 function tabBadge(k){let c=0,bad=false;
-  if(k==='mylook'){const td=today();c=(st.look||[]).filter(r=>r.status!=='Done'&&r.due_date&&r.due_date<=addDays(td,6)).length;bad=(st.look||[]).some(r=>r.status!=='Done'&&r.due_date&&r.due_date<td)}
+  if(k==='mylook'){const td=today();const its=(st.look||[]).map(lookItem).map(applyNotes);c=its.filter(x=>x.status!=='Done'&&x.end&&x.end<=addDays(td,6)).length;bad=its.some(x=>x.status!=='Done'&&x.end&&x.end<td)}
   if(k==='questions')c=(st.chats||[]).filter(chatUnread).length;
   else if(k==='mytasks')c=st.tasks.filter(t=>t.assignee===st.uid&&isOpenTask(t)).length;
   else if(k==='tasks'){c=taskGroups(st.tasks).filter(g=>isOpenGroup(g)&&g.due&&g.due<today()).length;bad=true}
@@ -2164,7 +2173,7 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
   const rfiOpenFor=x=>shown0.filter(y=>y.type==='rfi'&&y.status!=='Done'&&y.row?.related_key&&(y.row.related_key===x.key||y.row.related_key===x.src)).length;
   const typeNote0=x=>x.type==='task'?'Task'+(x.sub?' · '+x.sub:''):x.type==='need'?'Need'+(x.sub?' · '+x.sub.replace(/^From /,'from '):''):x.type==='deliv'?'Deliverable due'+(x.sub?' · '+x.sub:''):x.type==='work'?`In progress · last on a daily ${fS(x.end)}`+(x.sub?' · '+x.sub:''):x.sub;
   const statusTxt=x=>x.status==='Done'?'Done':isLate(x)?'Late':x.type==='work'?(x.status==='On hold'?'On hold':'Working now'):isNow(x)?(x.status&&x.status!=='On track'?x.status:'Underway'):!(x.start||x.end)?'Needs a date':(x.status||'');
-  const typeNote=x=>{const t=typeNote0(x)||'';const n0=x.type==='rfi'?0:rfiOpenFor(x);return n0?(t?t+' · ':'')+n0+' open RFI'+(n0>1?'s':''):t};
+  const typeNote=x=>{let t=typeNote0(x)||'';if(x.lastNote)t=(t?t+' · ':'')+'Update: '+(x.lastNote.author_name||'').split(' ')[0]+' '+new Date(x.lastNote.created_at).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})+': '+(x.lastNote.body.length>110?x.lastNote.body.slice(0,108)+'…':x.lastNote.body);const n0=x.type==='rfi'?0:rfiOpenFor(x);return n0?(t?t+' · ':'')+n0+' open RFI'+(n0>1?'s':''):t};
   const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
   const rfiTable=rf=>`<div class="rfihd">RFIs <span class="muted">· ${rf.filter(x=>x.status!=='Done').length} open</span></div><table class="ladtbl rfis"><thead><tr><th>RFI # / question</th><th>Sent to</th><th>Submitted</th><th>Days open</th><th>Response due</th><th>Status</th><th>Goes with</th><th>Note</th><th class="noprint"></th></tr></thead><tbody>${rf.map(x=>{
      const done=x.status==='Done';const dn=done?(x.doneAt?daysBetween(x.start,String(x.doneAt).slice(0,10)):''):daysBetween(x.start,td);const due=x.row?.due_date||'';const gw=rfiGoesWith(x);
@@ -2173,7 +2182,7 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
       <td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-rfiedit="${esc(x.key)}">Edit</button> <button class="laX2" data-rfidone="${esc(x.key)}" title="${done?'Reopen':'Mark answered'}" aria-label="${done?'Reopen':'Mark answered'}">${done?'↺':'✓'}</button></td></tr>`}).join('')}</tbody></table>`;
   const thead=`<thead><tr><th>Item</th><th>Team</th><th>Who</th><th>Start</th><th>Due / finish</th><th>Status</th><th>Note</th><th class="noprint"></th></tr></thead>`;
   const row=x=>{const h=hidden.has(x.key);const cls=x.status==='Done'?'done':isLate(x)?'late':isNow(x)?'now':!(x.start||x.end)?'nodate':'';
-    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b>${x.rid?` <button class="lnk noprint lrep" data-open="${esc(x.ruid)}|${esc(x.rid)}" title="Open the report this came from">report</button>`:''}</td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}</td><td>${esc(typeNote(x)||'')}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-laedit="${esc(x.key)}">Edit</button> <button class="laX2" data-ladone="${esc(x.key)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'} ${esc(x.title)}">${x.status==='Done'?'↺':'✓'}</button></td></tr>`};
+    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b>${x.rid?` <button class="lnk noprint lrep" data-open="${esc(x.ruid)}|${esc(x.rid)}" title="Open the report this came from">report</button>`:''}</td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}${x.latestNote&&new Date(x.latestNote.created_at)>=new Date(Date.now()-7*864e5)?`<div><span class="pill upd" title="Updated by ${esc(x.latestNote.author_name||'')}">Updated ${esc(new Date(x.latestNote.created_at).toLocaleDateString(undefined,{weekday:'short'}))}</span></div>`:''}</td><td>${esc(typeNote(x)||'')}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-lanote="${esc(x.key)}" title="Post an update">Update</button> <button class="btn ghost sm" data-laedit="${esc(x.key)}">Edit</button> <button class="laX2" data-ladone="${esc(x.key)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'} ${esc(x.title)}">${x.status==='Done'?'↺':'✓'}</button></td></tr>`};
   const logo=document.querySelector('.topbar .logo img')?.src||'';
   const scope=[L.team?S[L.team].label:'BIM & Layout',L.job?jobLabel(L.job):'',L.who?(mem.find(m=>m.user_id===L.who)?.name||''):''].filter(Boolean).join(' · ');
   /* optional who's-on-what page */
@@ -2204,6 +2213,7 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
       ${nHidden?`<label class="chk" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="la-hid" style="width:18px;min-height:0"${L.hidden?' checked':''}> Show ${nHidden} hidden</label>`:''}<span class="grow"></span>
       <button class="btn sm" onclick="window.print()">Print for the meeting</button></div></div></div>
    <div class="lad"><div class="ladhead">${logo?`<img src="${logo}" alt="Adman Electric Geospatial &amp; BIM">`:''}<div class="ladtitle"><h1>3-week look-ahead</h1><p>${esc(scope)} · ${esc(fS(day1))} to ${esc(fS(last))} · printed ${esc(fS(td))}</p></div></div>
+    ${(()=>{const since=addDays(weekStart(),-7);const ups=st.lookNotes.filter(n=>String(n.created_at).slice(0,10)>=since);return ups.length?`<div class="rfisum"><b>${ups.length} progress update${ups.length===1?'':'s'}</b> from the team since ${esc(fS(since))}${(()=>{const dn=ups.filter(n=>n.status==='Done').length;return dn?` · ${dn} closed out`:''})()}</div>`:''})()}
     ${(()=>{const open=shown.filter(x=>x.type==='rfi'&&x.status!=='Done');if(!open.length)return'';const old=open.reduce((m,x)=>Math.max(m,daysBetween(x.start,td)),0);const late=open.filter(x=>(x.row?.due_date&&x.row.due_date<td)||(!x.row?.due_date&&daysBetween(x.start,td)>14)).length;
       return `<div class="rfisum"><b>${open.length} open RFI${open.length===1?'':'s'}</b> · oldest ${old} day${old===1?'':'s'}${late?` · <span class="duebad">${late} past the response date or open over 14 days</span>`:''}</div>`})()}
     ${off.length?`<h2 class="ladjob"><span class="sq" style="background:#7a8794"></span>Time off</h2><table class="ladtbl off"><thead><tr><th>Who</th><th>Team</th><th>First day out</th><th>Last day out</th><th>How much</th><th>Note</th></tr></thead><tbody>${off.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(S[o.team]?.short||TEAMN[o.team]||'')}</td><td>${esc(fS(o.start_date))}</td><td>${esc(fS(o.end_date))}</td><td>${esc(OFF_PART[o.part]||'')}</td><td>${esc(o.note||'')}</td></tr>`).join('')}</tbody></table>`:''}
@@ -2227,6 +2237,7 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
   v.querySelectorAll('[data-laedit]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.laedit,day1,last);if(!x)return;
     if(x.type==='task'){const g=taskGroups(st.tasks).find(g=>'t|'+g.key===x.key);if(g)return taskForm(g)}laForm(x)});
   v.querySelectorAll('[data-ladone]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.ladone,day1,last);if(x)laQuickDone(x)});
+  v.querySelectorAll('[data-lanote]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.lanote,day1,last);if(x)noteForm(x)});
   bindOpen(v);
   v.querySelectorAll('[data-lahide]').forEach(b=>b.onclick=()=>{const h=laHidden();const k=b.dataset.lahide;h.has(k)?h.delete(k):h.add(k);laSetHidden(h);toast(h.has(k)?'Hidden from the look-ahead':'Back on the look-ahead');render()})}
 
@@ -2240,8 +2251,42 @@ async function loadLookAll(){const {data}=await sb.from('vdc_lookahead').select(
 st.lookKeys=new Set();
 const lookItem=r=>({key:'L|'+r.id,dbid:r.id,row:r,type:String(r.source_key||'').startsWith('r|')?'rfi':'plan',team:r.team==='both'?'':(r.team||''),job:r.job||'',title:r.title,sub:r.note||'',who:r.responsible_names||'',uids:r.responsible||[],uid:(r.responsible||[])[0]||'',start:r.start_date||'',end:r.due_date||'',status:r.status,doneAt:r.done_at||'',src:r.source_key||''});
 /* auto items from the dailies, minus anything that has been saved (edited, done, or removed) */
+/* ---------- LOOK-AHEAD PROGRESS UPDATES (comments, status/date changes, close-outs) ---------- */
+st.lookNotes=[];
+async function loadLookNotes(){const {data,error}=await sb.from('vdc_look_notes').select('*').order('created_at');if(!error&&Array.isArray(data))st.lookNotes=data}
+function noteState(keys){keys=keys.filter(Boolean);const ns=st.lookNotes.filter(n=>keys.includes(n.item_key));const o={notes:ns,status:'',start:'',due:'',last:null,doneAt:''};
+  ns.forEach(n=>{if(n.status){o.status=n.status;if(n.status==='Done')o.doneAt=n.created_at}if(n.start_date)o.start=n.start_date;if(n.due_date)o.due=n.due_date;if(n.body)o.last=n});o.latest=ns[ns.length-1]||null;return o}
+function applyNotes(x){const ns=noteState([x.key,x.src,x.dbid?'L|'+x.dbid:'']);if(!ns.notes.length)return x;
+  const y={...x,notes:ns.notes,lastNote:ns.last,latestNote:ns.latest};
+  if(ns.status&&!(x.dbid&&x.row&&new Date(x.row.updated_at)>new Date(ns.latest.created_at)))y.status=ns.status;
+  if(y.status==='Done')y.doneAt=y.doneAt||ns.doneAt;
+  if(!x.dbid){if(ns.start)y.start=ns.start;if(ns.due&&x.type!=='work')y.end=ns.due}
+  return y}
+function noteLine(n,short){if(!n)return'';const d=new Date(n.created_at);const when=d.toLocaleDateString(undefined,{month:'numeric',day:'numeric'});
+  return `${esc((n.author_name||'').split(' ')[0])} ${esc(when)}: ${esc(short&&n.body.length>90?n.body.slice(0,88)+'…':n.body)}`}
+async function postNote(x,{body,status,start,due}){const key=x.dbid?'L|'+x.dbid:x.key;
+  const row={item_key:key,job:x.job||null,title:x.title||null,body:body||null,status:status||null,start_date:start||null,due_date:due||null};
+  const {error}=await sb.from('vdc_look_notes').insert(row);if(error){toast(error.message);return false}
+  if(x.dbid){const up={};if(status)up.status=status==='On track'?'In progress':status;if(start)up.start_date=start;if(due)up.due_date=due;if(Object.keys(up).length)await sb.from('vdc_lookahead').update(up).eq('id',x.dbid)}
+  await Promise.all([loadLookNotes(),laReload()]);return true}
+function noteForm(x){const ns=x.notes||[];const LS2=['Not started','In progress','On track','At risk','Waiting on info','On hold','Done'];
+  overlay(`<div class="panel narrow"><form class="sheet" id="ntF"><div class="hd"><h2>Update</h2><span class="sub">${esc(x.title)}${x.job?' · '+esc(jobLabel(x.job)):''}</span></div>
+   ${ns.length?`<div class="sec ntlog"><h3>Progress so far</h3>${ns.slice(-6).map(n=>`<div class="ntli"><b>${esc(n.author_name||'')}</b> <span class="muted">${esc(new Date(n.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>${n.status?` <span class="pill ${n.status==='Done'?'rev':/risk/i.test(n.status)?'bad':'lock'}">${esc(n.status)}</span>`:''}${n.due_date?` <span class="muted">due → ${esc(fmtShort(n.due_date))}</span>`:''}${n.body?`<div>${esc(n.body)}</div>`:''}</div>`).join('')}</div>`:''}
+   <div class="sec"><div class="fields">
+    <label class="f full"><span>What’s the latest? (progress, what’s left, what you’re waiting on)</span><textarea id="ntB" rows="3" maxlength="2000" placeholder="e.g. L3 east done, west side 50%. Waiting on rack counts from Isaac."></textarea></label>
+    <label class="f full"><span>Status</span><select id="ntS">${LS2.map(o=>`<option${(x.status==='Done'?'Done':LS2.includes(x.status)?x.status:'In progress')===o?' selected':''}>${o}</option>`).join('')}</select></label>
+    <label class="f"><span>Start</span><input type="date" id="ntSt" value="${esc(x.start||'')}"></label><label class="f"><span>Due / finish</span><input type="date" id="ntDu" value="${esc(x.type==='work'?'':(x.end||''))}"></label></div></div>
+   <div class="foot"><button type="button" class="btn ghost" id="ntNo">Cancel</button><span class="grow"></span><button type="button" class="btn ghost" id="ntDone">✓ Close it out</button><button class="btn red" type="submit" id="ntSave">Post update</button></div></form></div>`);
+  overlay.onclose=()=>overlay('');$('#ntNo').onclick=()=>overlay('');setTimeout(()=>$('#ntB').focus(),30);
+  const save=async(forceDone)=>{const body=$('#ntB').value.trim();const status=forceDone?'Done':$('#ntS').value;const start=$('#ntSt').value,due=$('#ntDu').value;
+    const ch={body,status:status!==(x.status||'')?status:'',start:start&&start!==(x.start||'')?start:'',due:due&&due!==(x.end||'')?due:''};
+    if(!ch.body&&!ch.status&&!ch.start&&!ch.due){toast('Add an update or change something first');return}
+    if(ch.start&&ch.due&&ch.due<ch.start||(!ch.start&&ch.due&&x.start&&ch.due<x.start)){toast('The due date is before the start');return}
+    $('#ntSave').disabled=$('#ntDone').disabled=true;if(await postNote(x,ch)){overlay('');toast(ch.status==='Done'?'Closed out':'Update posted');render()}else $('#ntSave').disabled=$('#ntDone').disabled=false};
+  $('#ntF').onsubmit=e=>{e.preventDefault();save(false)};$('#ntDone').onclick=()=>save(true)}
+
 function laMerged(day1,last){const raw=laCollect(day1,last);const auto=raw.filter(x=>!st.lookKeys.has(x.key));
-  return[...auto,...st.look.map(r=>{const it=lookItem(r);if(it.type==='rfi'){const a=raw.find(y=>y.key===r.source_key);if(a){it.to=a.to;if(!it.who)it.who=a.who}}return it})]}
+  return[...auto,...st.look.map(r=>{const it=lookItem(r);if(it.type==='rfi'){const a=raw.find(y=>y.key===r.source_key);if(a){it.to=a.to;if(!it.who)it.who=a.who}}return it})].map(applyNotes)}
 function laFindItem(key,day1,last){return laMerged(day1,last).find(x=>x.key===key)}
 function laForm(x){const mem=(st.members||[]).filter(m=>m.active&&m.role!=='admin');const saved=!!x?.dbid;const isNew=!x;x=x||{team:'',job:'',title:'',start:'',end:'',status:'Not started',sub:'',uids:[]};
   const resp=new Set(saved?x.uids:(x.uids&&x.uids.length?x.uids:(x.uid?[x.uid]:[])));
@@ -2289,40 +2334,33 @@ function laMemberForm(x){overlay(`<div class="panel narrow"><form class="sheet" 
     if(row.start_date&&row.due_date&&row.due_date<row.start_date){toast('The due date is before the start');return}
     const {error}=await sb.from('vdc_lookahead').update(row).eq('id',x.dbid);if(error){toast(error.message);return}await laReload();overlay('');toast('Updated');render()}}
 function viewMyLook(v){if(st.lookErr){v.innerHTML=`<div class="sheet"><div class="sec"><div class="banner warn">The look-ahead isn’t set up yet. Check back soon.</div></div></div>`;return}
-  const td=today();const end3=addDays(weekStart(),19);
-  const fS=d=>{if(!d)return'—';const x=parseD(d);return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}`};
-  const F=st.mlf||(st.mlf={done:false});
-  const mine=st.look.map(lookItem).filter(x=>F.done||x.status!=='Done'||(x.doneAt&&x.doneAt.slice(0,10)>=addDays(td,-7)));
-  /* their own "coming down the line" lines that the VDC Manager hasn't put on the board */
-  const ownAhead=[];const seen=new Set(st.look.map(r=>r.source_key));
-  allReports().filter(r=>r._uid===st.uid).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(r=>(r.secs?.ahead?.rows||[]).forEach(x=>{if(!x.what)return;const k='a|'+st.uid+'|'+(x.job||'')+'|'+laNorm(x.what);if(seen.has(k))return;
-    const i=ownAhead.findIndex(y=>y.key===k);const it={key:k,type:'ahead',job:x.job||'',title:x.what,start:x.start||'',end:x.when||'',status:x.status||'',sub:x.notes||''};if(i>-1)ownAhead[i]=it;else ownAhead.push(it)}));
-  const own=ownAhead.filter(x=>x.status!=='Done'&&(!x.end||x.end>=addDays(td,-21)));
-  const late=x=>x.status!=='Done'&&x.end&&x.end<td;
-  const cls=x=>x.status==='Done'?'done':late(x)?'late':(x.start&&x.start<=td&&(!x.end||x.end>=td))||x.status==='In progress'?'now':'';
+  const td=today();const F=st.mlf||(st.mlf={done:false});
+  const fS=d=>{if(!d)return'—';const x=parseD(d);return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}`};
+  const ws=weekStart();const raw=laCollect(ws,addDays(ws,19));
+  const own=raw.filter(x=>['ahead','work','rfi'].includes(x.type)&&(x.uid===st.uid||x.ruid===st.uid)&&!st.lookKeys.has(x.key)).filter(x=>!(x.type==='ahead'&&x.end&&x.end<addDays(td,-45)));
+  const all=[...st.look.map(lookItem),...own].map(applyNotes);
+  const mine=all.filter(x=>F.done||x.status!=='Done'||String(x.doneAt).slice(0,10)>=addDays(td,-7));
+  const late=x=>x.status!=='Done'&&x.type!=='work'&&x.end&&x.end<td;
+  const cls=x=>x.status==='Done'?'done':late(x)?'late':x.type==='work'||(x.start&&x.start<=td&&(!x.end||x.end>=td))||x.status==='In progress'?'now':'';
   const byJob=new Map();mine.forEach(x=>{const k=x.job||'';(byJob.get(k)||byJob.set(k,[]).get(k)).push(x)});
   const keys=[...byJob.keys()].sort((a,b)=>!a?1:!b?-1:String(a).localeCompare(String(b),undefined,{numeric:true}));
   const rank=x=>x.status==='Done'?3:late(x)?0:cls(x)==='now'?1:2;
-  const thead=`<thead><tr><th>Item</th><th>Start</th><th>Due / finish</th><th>Status</th><th>Note</th><th>With</th><th class="noprint"></th></tr></thead>`;
-  v.innerHTML=`<div class="sheet noprint"><div class="hd"><h2>My Look-ahead</h2><span class="sub">What the VDC Manager has you responsible for on the 3-week look-ahead. Keep the dates and status up to date.</span></div>
-    <div class="sec"><div class="tiles" style="margin:0">${[[mine.filter(late).length,'Late'],[mine.filter(x=>x.status!=='Done'&&x.end&&x.end>=td&&x.end<=addDays(td,6)).length,'Due in the next 7 days'],[mine.filter(x=>x.status!=='Done').length,'Open'],[mine.filter(x=>x.status==='Done').length,'Done lately']].map(([b,s])=>`<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('')}</div>
-     <label class="chk" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:12px"><input type="checkbox" id="ml-done" style="width:18px;min-height:0"${F.done?' checked':''}> Show everything I’ve finished</label></div></div>
+  const src=x=>x.dbid?(x.type==='rfi'?'RFI':'From the VDC Manager'):x.type==='work'?'You’re working on':x.type==='rfi'?'RFI you logged':'From your reports';
+  const weekUps=st.lookNotes.filter(n=>n.author===st.uid&&String(n.created_at).slice(0,10)>=ws).length;
+  v.innerHTML=`<div class="sheet noprint"><div class="hd"><h2>My Look-ahead</h2><span class="sub">Everything of yours on the 3-week look-ahead: items from your past reports and anything the VDC Manager put you on. Post updates here anytime so the Monday meeting has the latest.</span></div>
+    <div class="sec"><div class="tiles" style="margin:0">${[[mine.filter(late).length,'Late'],[mine.filter(x=>x.status!=='Done'&&x.end&&x.end>=td&&x.end<=addDays(td,6)).length,'Due in 7 days'],[mine.filter(x=>x.status!=='Done').length,'Open'],[weekUps,'Your updates this week']].map(([b,s0])=>`<div class="tile"><b>${b}</b><span>${s0}</span></div>`).join('')}</div>
+     <label class="chk" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:12px"><input type="checkbox" id="ml-done" style="width:18px;min-height:0"${F.done?' checked':''}> Show everything I’ve closed out</label></div></div>
    <div class="lad">${keys.length?keys.map(k=>`<h2 class="ladjob"><span class="sq" style="background:${k?'#2f6fb5':'#7a8794'}"></span>${k?esc(jobLabel(k)):'No job listed'}</h2>
-     <table class="ladtbl items mlt">${thead}<tbody>${byJob.get(k).sort((a,b)=>rank(a)-rank(b)||String(a.end||'9999').localeCompare(String(b.end||'9999'))).map(x=>{const others=(x.row.responsible_names||'').split(', ').filter(nm=>nm&&nm!==st.me?.name).join(', ');
-      return `<tr class="${cls(x)}"><td><b>${esc(x.title)}</b></td><td>${esc(fS(x.start))}</td><td>${esc(fS(x.end))}</td><td>${esc(late(x)?'Late':x.status)}</td><td>${esc(x.row.note||'')}</td><td>${esc(others)||'—'}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-mlup="${esc(x.dbid)}">Update</button> <button class="laX2" data-mldone="${esc(x.dbid)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'}">${x.status==='Done'?'↺':'✓'}</button></td></tr>`}).join('')}</tbody></table>`).join('')
-     :`<p class="muted" style="margin:8px 0">Nothing assigned to you on the look-ahead right now.</p>`}
-    ${own.length?`<h2 class="ladjob"><span class="sq" style="background:#7a8794"></span>From your dailies</h2><p class="muted" style="margin:0 0 6px;font-size:13px">Your “Coming down the line” items. Change these on your next daily.</p>
-     <table class="ladtbl items"><thead><tr><th>Item</th><th>Job</th><th>Start</th><th>Due / finish</th><th>Status</th><th>Note</th><th class="noprint"></th></tr></thead><tbody>${own.sort((a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999'))).map(x=>`<tr class="${late(x)?'late':''}"><td><b>${esc(x.title)}</b></td><td class="mono">${esc(x.job)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(fS(x.end))}</td><td>${esc(late(x)?'Late':x.status||'')}</td><td>${esc(x.sub)}</td><td class="noprint"></td></tr>`).join('')}</tbody></table>`:''}</div>`;
+     <div class="mlist">${byJob.get(k).sort((a,b)=>rank(a)-rank(b)||String(a.end||'9999').localeCompare(String(b.end||'9999'))).map(x=>`<div class="mlrow ${cls(x)}">
+       <div class="mlmain"><div class="mltop"><b>${esc(x.title)}</b><span class="pill lock">${esc(src(x))}</span></div>
+        <div class="mlmeta">${x.type==='work'?'In progress now':x.type==='rfi'?`Sent ${esc(fS(x.start))}${x.status!=='Done'&&x.start?' · '+Math.round((parseD(td)-parseD(x.start))/864e5)+' days open':''}`:`${x.start?'Start '+esc(fS(x.start))+' · ':''}Due ${esc(fS(x.end))}`} · <b>${esc(x.status==='Done'?'Done':late(x)?'Late':x.status||'Open')}</b>${x.dbid&&x.row?.responsible_names&&x.row.responsible_names.split(', ').length>1?` · with ${esc(x.row.responsible_names.split(', ').filter(n=>n!==st.me?.name).join(', '))}`:''}</div>
+        ${x.lastNote?`<div class="mlnote">${noteLine(x.lastNote,true)}</div>`:x.sub&&x.type!=='work'?`<div class="mlnote muted">${esc(x.sub)}</div>`:''}</div>
+       <div class="mlbtns noprint"><button class="btn ghost sm" data-mlnote="${esc(x.key)}">Update</button>${x.status==='Done'?'':`<button class="btn ghost sm" data-mlclose="${esc(x.key)}">✓ Done</button>`}</div></div>`).join('')}</div>`).join('')
+     :`<p class="muted" style="margin:8px 0">Nothing on the look-ahead for you yet. Items show up here from “Coming down the line” on your reports and when the VDC Manager assigns you something.</p>`}</div>`;
   $('#ml-done').onchange=e=>{F.done=e.target.checked;render()};
-  v.querySelectorAll('[data-mlup]').forEach(b=>b.onclick=()=>laMemberForm(lookItem(st.look.find(r=>r.id===b.dataset.mlup))));
-  v.querySelectorAll('[data-mldone]').forEach(b=>b.onclick=async()=>{const r=st.look.find(r=>r.id===b.dataset.mldone);const nv=r.status==='Done'?'In progress':'Done';
-    const {error}=await sb.from('vdc_lookahead').update({status:nv}).eq('id',r.id);if(error){toast(error.message);return}await laReload();toast(nv==='Done'?'Marked done':'Reopened');render()})}
-
-
-async function rfiSave(x,patch){let error;
-  if(x.dbid)({error}=await sb.from('vdc_lookahead').update(patch).eq('id',x.dbid));
-  else({error}=await sb.from('vdc_lookahead').insert({source_key:x.key,job:x.job||null,title:x.title,team:'bim',start_date:x.start||null,status:x.status==='Done'?'Done':'In progress',responsible:x.uid?[x.uid]:[],...patch}));
-  if(error){toast(error.message);return false}await laReload();return true}
+  const find=k=>mine.find(x=>x.key===k);
+  v.querySelectorAll('[data-mlnote]').forEach(b=>b.onclick=()=>{const x=find(b.dataset.mlnote);if(x)noteForm(x)});
+  v.querySelectorAll('[data-mlclose]').forEach(b=>b.onclick=()=>{const x=find(b.dataset.mlclose);if(!x)return;confirmBox(`Close out “${x.title}” as done?`,'Close it out',async()=>{if(await postNote(x,{status:'Done'})){toast('Closed out');render()}})})}
 function rfiForm(x,items){const due=x.row?.due_date||'';const done=x.status==='Done';const rk=x.row?.related_key||'';
   const opts=(items||[]).filter(y=>y.type!=='rfi').sort((a,b)=>(a.job===x.job?0:1)-(b.job===x.job?0:1)||String(a.job).localeCompare(String(b.job))||String(a.title).localeCompare(String(b.title)));
   const keyOf=y=>y.src||y.key;
