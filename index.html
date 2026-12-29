@@ -381,28 +381,32 @@ h2.ladjob .sq{width:13px;height:13px;flex:none}
 h2.ladjob small{font-weight:400;font-size:12.5px;color:var(--muted)}
 table.ladtbl{width:100%;border-collapse:collapse;font-size:12.5px}
 table.ladtbl.items{table-layout:fixed}
-table.ladtbl.items th:nth-child(1){width:27%}table.ladtbl.items th:nth-child(2){width:7%}table.ladtbl.items th:nth-child(3){width:12%}
-table.ladtbl.items th:nth-child(4),table.ladtbl.items th:nth-child(5){width:10%}table.ladtbl.items th:nth-child(6){width:11%}table.ladtbl.items th:nth-child(8){width:96px}table.ladtbl.mlt th:nth-child(1){width:30%}table.ladtbl.mlt th:nth-child(5){width:auto}table.ladtbl.mlt th:nth-child(7){width:120px}
+table.ladtbl.items th:nth-child(1){width:24%}table.ladtbl.items th:nth-child(2){width:6%}table.ladtbl.items th:nth-child(3){width:12%}
+table.ladtbl.items th:nth-child(4),table.ladtbl.items th:nth-child(5){width:9%}table.ladtbl.items th:nth-child(6){width:10%}table.ladtbl.items th:nth-child(8){width:150px}table.ladtbl.mlt th:nth-child(1){width:30%}table.ladtbl.mlt th:nth-child(5){width:auto}table.ladtbl.mlt th:nth-child(7){width:120px}
 table.ladtbl.off{table-layout:fixed}table.ladtbl.off th:nth-child(1){width:27%}table.ladtbl.off th:nth-child(2){width:7%}table.ladtbl.off th:nth-child(3),table.ladtbl.off th:nth-child(4){width:16%}
 @media screen and (max-width:720px){table.ladtbl.items,table.ladtbl.off{table-layout:auto}}
 table.ladtbl thead th{background:var(--navy);color:#fff;text-align:left;font-weight:700;padding:6px 8px;font-size:12px;letter-spacing:0;text-transform:none}
 table.ladtbl td{padding:6px 8px;border:0;vertical-align:top}
 table.ladtbl tbody tr:nth-child(even) td{background:hsl(215 25% 50% / .06)}
-table.ladtbl tr.late td{background:#fde7e7!important}
-table.ladtbl tr.now td{background:#fdf3dc!important}
+table.ladtbl tr.late td{background:hsl(0 80% 55% / .11)!important}table.ladtbl tr.late td:first-child{box-shadow:inset 4px 0 0 hsl(0 70% 52%)}
+table.ladtbl tr.now td{background:hsl(40 95% 50% / .11)!important}table.ladtbl tr.now td:first-child{box-shadow:inset 4px 0 0 hsl(38 90% 50%)}
 table.ladtbl tr.nodate td{color:var(--muted)}
 .rfihd{margin:10px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 table.ladtbl.rfis{table-layout:fixed}table.ladtbl.rfis thead th{background:#3d4f63}
-table.ladtbl.rfis th:nth-child(1){width:21%}table.ladtbl.rfis th:nth-child(2){width:9%}table.ladtbl.rfis th:nth-child(3),table.ladtbl.rfis th:nth-child(5){width:9%}table.ladtbl.rfis th:nth-child(4){width:9.5%}table.ladtbl.rfis th:nth-child(6){width:10%}table.ladtbl.rfis th:nth-child(7){width:13%}table.ladtbl.rfis th:nth-child(9){width:96px}
+table.ladtbl.rfis th:nth-child(1){width:21%}table.ladtbl.rfis th:nth-child(2){width:9%}table.ladtbl.rfis th:nth-child(3),table.ladtbl.rfis th:nth-child(5){width:9%}table.ladtbl.rfis th:nth-child(4){width:9.5%}table.ladtbl.rfis th:nth-child(6){width:10%}table.ladtbl.rfis th:nth-child(7){width:13%}table.ladtbl.rfis th:nth-child(9){width:150px}
 @media screen and (max-width:720px){table.ladtbl.rfis{table-layout:auto}}
 .rfisum{margin:-4px 0 8px;font-size:13px}
-table.ladtbl tr.done td{background:#e4f3e7!important;color:var(--muted)}
+table.ladtbl tr.done td{background:hsl(140 50% 45% / .10)!important;color:var(--muted)}table.ladtbl tr.done td:first-child{box-shadow:inset 4px 0 0 hsl(140 45% 42%)}
 table.ladtbl tr.done td:first-child b{text-decoration:line-through;text-decoration-color:hsl(0 0% 50% / .6)}table.ladtbl.rfis tr.done td:first-child b{text-decoration:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) table.ladtbl tr.done td{background:#1c3a24!important}}
 table.ladtbl tr.hid{opacity:.45}
 table.ladtbl td b{font-weight:600}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) table.ladtbl tr.late td{background:#4a1f22!important}:root:not([data-theme="light"]) table.ladtbl tr.now td{background:#433414!important}}
-.laX2{border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0 4px;border-radius:4px}.laX2:hover{background:var(--tint);color:var(--fg)}
+.laacts{padding:4px 6px!important;vertical-align:middle!important}.laacts>div{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+.labtn{font:inherit;font-size:12px;font-weight:600;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card,transparent);color:var(--fg);cursor:pointer;line-height:1.2}.labtn:hover{border-color:var(--muted);background:var(--tint)}
+.lanote{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+table.ladtbl td:first-child{padding-left:12px}
+@media screen and (min-width:721px){table.ladtbl.items td:nth-child(4),table.ladtbl.items td:nth-child(5),table.ladtbl.rfis td:nth-child(3){white-space:nowrap}}
+@media print{.lanote{display:block;-webkit-line-clamp:unset;overflow:visible}table.ladtbl tr td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.laX2{border:1px solid var(--line);background:none;color:var(--muted);font-size:13px;cursor:pointer;padding:3px 8px;line-height:1.2;border-radius:4px}.laX2:hover{background:var(--tint);color:var(--fg)}
 .ladfoot{margin-top:18px;font-size:11px;font-weight:600;color:var(--muted)}
 .ladnotes div{border-bottom:1px solid var(--line);height:28px}
 @media print{.lad{border:0;padding:0;margin:0;border-radius:0;background:#fff}table.ladtbl .lasub{font-size:9px}table.ladtbl{font-size:10.5px}table.ladtbl thead th{font-size:10px}table.ladtbl tr{break-inside:avoid}h2.ladjob{break-after:avoid;font-size:14px}.ladhead img{height:52px}}
@@ -2179,10 +2183,10 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
      const done=x.status==='Done';const dn=done?(x.doneAt?daysBetween(x.start,String(x.doneAt).slice(0,10)):''):daysBetween(x.start,td);const due=x.row?.due_date||'';const gw=rfiGoesWith(x);
      const cls=done?'done':((due&&due<td)||(!due&&dn>14))?'late':dn>7?'now':'';
      return `<tr class="${cls}"><td><b>${esc(x.title)}</b><div class="muted lasub">${esc(x.who||'')}</div></td><td>${esc(x.to)||'—'}</td><td><b>${esc(fS(x.start))}</b></td><td>${done?(dn!==''?`answered in ${dn} day${dn===1?'':'s'}`:'—'):`${dn} day${dn===1?'':'s'}`}</td><td>${esc(fS(due))}</td><td>${done?`Answered${x.doneAt?' '+esc(fS(String(x.doneAt).slice(0,10))):''}`:(due&&due<td?'Response late':'Open')}</td><td>${gw?esc(gw.title):(x.row?.related_key?'<span class="muted">(off the look-ahead)</span>':'—')}</td><td>${esc(x.row?.note||'')}</td>
-      <td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-rfiedit="${esc(x.key)}">Edit</button> <button class="laX2" data-rfidone="${esc(x.key)}" title="${done?'Reopen':'Mark answered'}" aria-label="${done?'Reopen':'Mark answered'}">${done?'↺':'✓'}</button></td></tr>`}).join('')}</tbody></table>`;
+      <td class="noprint laacts"><div><button class="labtn" data-rfiedit="${esc(x.key)}">Edit</button><button class="laX2" data-rfidone="${esc(x.key)}" title="${done?'Reopen':'Mark answered'}" aria-label="${done?'Reopen':'Mark answered'}">${done?'↺':'✓'}</button></div></td></tr>`}).join('')}</tbody></table>`;
   const thead=`<thead><tr><th>Item</th><th>Team</th><th>Who</th><th>Start</th><th>Due / finish</th><th>Status</th><th>Note</th><th class="noprint"></th></tr></thead>`;
   const row=x=>{const h=hidden.has(x.key);const cls=x.status==='Done'?'done':isLate(x)?'late':isNow(x)?'now':!(x.start||x.end)?'nodate':'';
-    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b>${x.rid?` <button class="lnk noprint lrep" data-open="${esc(x.ruid)}|${esc(x.rid)}" title="Open the report this came from">report</button>`:''}</td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}${x.latestNote&&new Date(x.latestNote.created_at)>=new Date(Date.now()-7*864e5)?`<div><span class="pill upd" title="Updated by ${esc(x.latestNote.author_name||'')}">Updated ${esc(new Date(x.latestNote.created_at).toLocaleDateString(undefined,{weekday:'short'}))}</span></div>`:''}</td><td>${esc(typeNote(x)||'')}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-lanote="${esc(x.key)}" title="Post an update">Update</button> <button class="btn ghost sm" data-laedit="${esc(x.key)}">Edit</button> <button class="laX2" data-ladone="${esc(x.key)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'} ${esc(x.title)}">${x.status==='Done'?'↺':'✓'}</button></td></tr>`};
+    return `<tr class="${cls}${h?' hid':''}"><td><b>${esc(x.title)}</b>${x.rid?` <button class="lnk noprint lrep" data-open="${esc(x.ruid)}|${esc(x.rid)}" title="Open the report this came from">report</button>`:''}</td><td>${x.team?esc(S[x.team]?.short||''):'—'}</td><td>${esc(x.who)||'—'}</td><td>${esc(fS(x.start))}</td><td>${esc(x.type==='work'?'—':fS(x.end))}</td><td>${esc(statusTxt(x))}${x.latestNote&&new Date(x.latestNote.created_at)>=new Date(Date.now()-7*864e5)?`<div><span class="pill upd" title="Updated by ${esc(x.latestNote.author_name||'')}">Updated ${esc(new Date(x.latestNote.created_at).toLocaleDateString(undefined,{weekday:'short'}))}</span></div>`:''}</td><td>${(()=>{const n=typeNote(x)||'';return n?`<div class="lanote" title="${esc(n)}">${esc(n)}</div>`:''})()}</td><td class="noprint laacts"><div><button class="labtn" data-lanote="${esc(x.key)}" title="Post an update">Update</button><button class="labtn" data-laedit="${esc(x.key)}">Edit</button><button class="laX2" data-ladone="${esc(x.key)}" title="${x.status==='Done'?'Reopen':'Mark done'}" aria-label="${x.status==='Done'?'Reopen':'Mark done'} ${esc(x.title)}">${x.status==='Done'?'↺':'✓'}</button></div></td></tr>`};
   const logo=document.querySelector('.topbar .logo img')?.src||'';
   const scope=[L.team?S[L.team].label:'BIM & Layout',L.job?jobLabel(L.job):'',L.who?(mem.find(m=>m.user_id===L.who)?.name||''):''].filter(Boolean).join(' · ');
   /* optional who's-on-what page */
