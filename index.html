@@ -723,7 +723,7 @@ const S={
  },
  layout:{label:'Trimble Layout',short:'Layout',
   daily:{title:'Daily Layout Report',due:'Due at the end of each day, covering every job worked',
-   header:[{k:'truck',l:'Truck #'},{k:'instrument',l:'Instrument / collector'}],
+   header:[{k:'truck',l:'Truck #'},{k:'tablet',l:'Tablet',t:'list',o:()=>equipList('tablet'),req:1},{k:'unit',l:'Unit ID (RTS / GNSS)',t:'list',o:()=>equipList('unit'),req:1}],
    secs:[
     {k:'jobs',title:'Jobs worked',type:'grid',hours:true,rows:1,cols:[JOB,PO,{k:'foreman',l:'Foreman'},{k:'hours',l:'Hours',t:'num',s:1}]},
     {k:'layout',title:'What you laid out',type:'grid',rows:1,cols:[JOB,{k:'area',l:'Area / level'},{k:'systems',l:'System(s)'},{k:'points',l:'Approx. points',t:'num',s:1},{k:'notes',l:'Notes',w:1}]},
@@ -832,7 +832,10 @@ function render(){tabs();let v=$('#view');$('#abar').innerHTML='';
 /* ---------- inputs ---------- */
 function jobOptions(sel,{any,addNew}={}){const js=Object.values(st.jobs).filter(j=>j.active!==false||j.jobNo===sel).sort((a,b)=>String(a.jobNo).localeCompare(String(b.jobNo),undefined,{numeric:true}));
   return `<option value="">${any?esc(any):'Choose job…'}</option>`+js.map(j=>`<option value="${esc(j.jobNo)}"${j.jobNo===sel?' selected':''}>${esc(j.jobNo)} · ${esc(j.name||'')}</option>`).join('')+(sel&&!st.jobs[jobKey(sel)]?`<option selected value="${esc(sel)}">${esc(sel)}</option>`:'')+(addNew?`<option value="__new">+ Add a job that’s not listed</option>`:'')}
+const EQUIP={tablet:['Adman T110-1','Adman T110-2','Adman T110-3','Adman T110-4','Adman T100-1','Adman T100-2'],unit:['Adman 773 RTS-1','Adman 773 RTS-2','Adman GNSS-1','Adman GNSS-2'],extra:['None (office day)']};
+function equipList(k){return[...EQUIP[k],...EQUIP.extra]}
 function input(c,val,id){val=val??c.def??'';
+  if(c.t==='list'){const o=typeof c.o==='function'?c.o():(c.o||[]);const all=val&&!o.includes(val)?[val,...o]:o;return `<select id="${id}" data-k="${c.k}"><option value="">Choose…</option>${all.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c.t==='job')return `<select id="${id}" data-k="${c.k}" data-t="job">${jobOptions(val,{addNew:1})}</select>`;
   if(c.t==='sel'||c.t==='yn'){const o=c.t==='yn'?['Yes','No']:c.o;return `<select id="${id}" data-k="${c.k}"><option value=""></option>${o.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c.t==='area')return `<textarea id="${id}" data-k="${c.k}">${esc(val)}</textarea>`;
@@ -846,7 +849,7 @@ function gridRow(sec,row){const i=rowSeq++;return `<tr>${sec.cols.map(c=>`<td da
 const sch=()=>S[st.team][st.kind];
 const hoursSec=s=>s.secs.find(x=>x.hours);
 function blankDraft(){const c=sch();const d={date:st.kind==='weekly'?weekEnd(today()):today(),name:LS.get('vdc-name',''),head:{},secs:{}};
-  const last=LS.get('vdc-head-'+st.team,{});c.header.forEach(h=>{d.head[h.k]=last[h.k]||h.def||''});
+  const last=LS.get('vdc-head-'+st.team,{});const prevH=(st.reports||[]).filter(r=>r._uid===st.uid&&r.team===st.team).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]?.head||{};c.header.forEach(h=>{d.head[h.k]=last[h.k]||(h.t==='list'?prevH[h.k]:'')||h.def||''});
   c.secs.forEach(s=>d.secs[s.k]={rows:s.type==='grid'?Array.from({length:s.rows||1},()=>({})):undefined,checks:{},fields:{}});
   st.carried=null;
   if(st.kind==='daily'&&!st.editing&&typeof allReports==='function'){
@@ -941,6 +944,7 @@ function checkDraft(d){const c=sch();const errs=[],warns=[];
   if(!d.date)errs.push({m:'Add the date.',el:'#h-date'});
   if(d.date&&!st.owner){const [lo,hi]=dateRange();if(d.date<lo||d.date>hi)errs.push({m:st.kind==='weekly'?`Pick a week ending between ${fmtShort(lo)} and ${fmtShort(hi)}. Reports can only go back one week.`:`Pick a date between ${fmtShort(lo)} and ${fmtShort(hi)}. Reports can only go back one week.`,el:'#h-date'})}
   if(!d.name)errs.push({m:'Add your name.',el:'#h-name'});
+  c.header.filter(h=>h.req).forEach(h=>{if(!String(d.head[h.k]||'').trim())errs.push({m:`Pick the ${h.l.replace(/ \(.*\)$/,'').replace('Unit ID','unit').toLowerCase()} you used today.`,el:'#h-'+h.k})});
   const hs=hoursSec(c);const rows=d.secs[hs.k].rows.filter(r=>Object.keys(r).length);
   if(!rows.length)errs.push({m:`Add at least one job with hours in “${hs.title}”.`,sec:hs.k});
   rows.forEach((r,i)=>{if(!r.job)errs.push({m:`A row in “${hs.title}” is missing the job #.`,sec:hs.k});if(!n(r.hours))errs.push({m:`${r.job||'A job'} in “${hs.title}” has no hours.`,sec:hs.k})});
@@ -1078,7 +1082,7 @@ function reportHtml(r,onlyJob){const c=S[r.team]?.[r.kind];if(!c)return'<div cla
       ${attn.map(li).join('')}${rest.map(li).join('')}${!items.length?'<div class="rvli muted">Hours only. Nothing else logged for this job.</div>':''}</div>`};
   const flagTxt=Object.entries(flags).map(([k,nn])=>({requests:`${nn} request${nn>1?'s':''}`,rfis:`${nn} RFI${nn>1?'s':''}`,updates:`${nn} job issue${nn>1?'s':''}`,open:`${nn} open item${nn>1?'s':''}`,equipment:'equipment note',ot:'OT / time off'}[k])).filter(Boolean);
   const times=hd.start||hd.end?`${fmtT(hd.start)||'?'} – ${fmtT(hd.end)||'?'}`:'';
-  const extra=c.header.filter(h=>h.k!=='start'&&h.k!=='end'&&hd[h.k]).map(h=>`${esc(h.l.replace(/ #$/,''))} ${esc(hd[h.k])}`);
+  const extra=c.header.filter(h=>h.k!=='start'&&h.k!=='end'&&hd[h.k]).map(h=>`${esc(h.l.replace(/ #$/,''))} ${esc(hd[h.k])}`);if(hd.instrument&&!c.header.some(h=>h.k==='instrument'))extra.push(`Instrument ${esc(hd.instrument)}`);
   return `<div class="sheet ro rv"><div class="rvhd"><div class="rvtitle"><h2>${esc(r.name||'Team member')} <span class="rvdate"><span class="rvdot">· </span>${esc(fmtD(r.date))}</span></h2>
      <div class="rvmeta"><span class="pill ${r.team==='bim'?'bim':'lay'}">${S[r.team].short}</span> ${esc(c.title)}${r.submittedAt?` · sent ${when(r.submittedAt)}`:''}${r.submittedAt?(r.reviewed?' <span class="pill rev">Reviewed</span>':' <span class="pill new">Not reviewed</span>'):''}${r.editedAt?` <span class="pill edited" title="Changed by the sender after it was first sent">Edited ${when(r.editedAt)}</span>`:''}</div>
      ${times||extra.length||flagTxt.length?`<div class="rvmeta2">${[times?'Shift '+esc(times):'',...extra].filter(Boolean).join(' · ')}${flagTxt.length?` <span class="rvflags">${flagTxt.map(f=>`<span class="pill new">${esc(f)}</span>`).join(' ')}</span>`:''}</div>`:''}</div>
