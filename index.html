@@ -579,6 +579,17 @@ table.needs .lsub{font-size:12px;font-weight:400}
 @media (max-width:900px){.toolsx{grid-template-columns:1fr}.toolnav{position:static;max-height:none}.tnlist,.tnhelp{display:none}.toolnav .tnsel{display:flex}.tnhd{padding-bottom:8px}}
 @media print{.toolsx{display:block}}
 .ntext p{margin:0 0 10px}.nsteps{margin:0 0 10px;padding-left:20px}.nsteps li{margin:5px 0}
+.rfibtn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.rfibtn:hover{text-decoration:underline}
+.rfibtn.duebad{color:var(--bad);font-weight:600;border-radius:4px;padding:1px 6px}
+@media print{.rfibtn.duebad::after{content:''}}
+.rfipop .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.rfipop .seg button{background:none;border:0;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}.rfipop .seg button.on{background:var(--navy);color:#fff}
+.rplist{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:min(60vh,560px);overflow-y:auto}
+.rprow{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.rprow.late{border-left:4px solid hsl(0 70% 52%);background:hsl(0 80% 55% / .07)}
+.rpmain{flex:1;min-width:0}.rpq{font-size:15px}.rpmeta{font-size:13px;color:var(--muted);margin-top:3px}.rpwhy{font-size:13px;font-weight:600;margin-top:4px}.rprow.late .rpwhy{color:var(--redtx,#b42318)}
+.rpnote{font-size:13px;margin-top:4px;padding-left:9px;border-left:3px solid var(--line)}
+.rpbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none;min-width:120px}.rpbtns .lnk{font-size:12px;text-align:center}
+@media (max-width:640px){.rprow{flex-direction:column}.rpbtns{flex-direction:row;flex-wrap:wrap;width:100%}.rpbtns .btn{flex:1}}
+tr.flash td{animation:laflash 2.2s ease}@keyframes laflash{0%,40%{box-shadow:inset 0 0 0 9999px hsl(210 90% 55% / .25)}100%{box-shadow:none}}
 .pill.upd{background:hsl(215 70% 50% / .16);color:var(--ink);margin-top:3px}
 .mlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
 .mlrow{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.mlrow:first-child{border-top:0}
@@ -2254,7 +2265,7 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
    <div class="lad"><div class="ladhead">${logo?`<img src="${logo}" alt="Adman Electric Geospatial &amp; BIM">`:''}<div class="ladtitle"><h1>3-week look-ahead</h1><p>${esc(scope)} · ${esc(fS(day1))} to ${esc(fS(last))} · printed ${esc(fS(td))}</p></div></div>
     ${(()=>{const since=addDays(weekStart(),-7);const ups=st.lookNotes.filter(n=>String(n.created_at).slice(0,10)>=since);return ups.length?`<div class="rfisum"><b>${ups.length} progress update${ups.length===1?'':'s'}</b> from the team since ${esc(fS(since))}${(()=>{const dn=ups.filter(n=>n.status==='Done').length;return dn?` · ${dn} closed out`:''})()}</div>`:''})()}
     ${(()=>{const open=shown.filter(x=>x.type==='rfi'&&x.status!=='Done');if(!open.length)return'';const old=open.reduce((m,x)=>Math.max(m,daysBetween(x.start,td)),0);const late=open.filter(x=>(x.row?.due_date&&x.row.due_date<td)||(!x.row?.due_date&&daysBetween(x.start,td)>14)).length;
-      return `<div class="rfisum"><b>${open.length} open RFI${open.length===1?'':'s'}</b> · oldest ${old} day${old===1?'':'s'}${late?` · <span class="duebad">${late} past the response date or open over 14 days</span>`:''}</div>`})()}
+      return `<div class="rfisum"><button type="button" class="rfibtn" data-rfipop="all" title="See all open RFIs"><b>${open.length} open RFI${open.length===1?'':'s'}</b></button> · oldest ${old} day${old===1?'':'s'}${late?` · <button type="button" class="rfibtn duebad noprint-u" data-rfipop="late" title="See the late RFIs">${late} past the response date or open over 14 days ›</button>`:''}</div>`})()}
     ${off.length?`<h2 class="ladjob"><span class="sq" style="background:#7a8794"></span>Time off</h2><table class="ladtbl off"><thead><tr><th>Who</th><th>Team</th><th>First day out</th><th>Last day out</th><th>How much</th><th>Note</th></tr></thead><tbody>${off.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(S[o.team]?.short||TEAMN[o.team]||'')}</td><td>${esc(fS(o.start_date))}</td><td>${esc(fS(o.end_date))}</td><td>${esc(OFF_PART[o.part]||'')}</td><td>${esc(o.note||'')}</td></tr>`).join('')}</tbody></table>`:''}
     ${jobKeys.length?jobKeys.map((k,i)=>{const j=st.jobs[jobKey(k)];return `<h2 class="ladjob"><span class="sq" style="background:${k?COLORS[i%COLORS.length]:'#7a8794'}"></span>${k?`<button class="lnk" data-jobfile="${esc(k)}" title="Open the job file">${esc(jobLabel(k))}</button>`:'No job listed'}${j?.pm||j?.gc?`<small>${[j.pm?'PM '+j.pm:'',j.gc||''].filter(Boolean).map(esc).join(' · ')}</small>`:''}</h2>
       ${(()=>{const its=byJob.get(k).filter(x=>x.type!=='rfi');return its.length?(SF=its.some(x=>x.ship||x.field),`<table class="ladtbl items${SF?' sf':''}">${thead(SF)}<tbody>${its.sort((a,b)=>rank(a)-rank(b)||String(a.start||a.end||'9999').localeCompare(String(b.start||b.end||'9999'))).map(row).join('')}</tbody></table>`):''})()}
@@ -2271,6 +2282,28 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
   $('#la-done').onchange=e=>{L.done=e.target.checked;render()};
   $('#la-rfi')&&($('#la-rfi').onchange=e=>{L.rfiAll=e.target.checked;render()});
   v.querySelectorAll('[data-rfiedit]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.rfiedit,day1,last);if(x)rfiForm(x,nonRfi)});
+  /* pop-up list of open / late RFIs with close-out */
+  const rfiLate=x=>(x.row?.due_date&&x.row.due_date<td)||(!x.row?.due_date&&daysBetween(x.start,td)>14);
+  const rfiPop=()=>{const mode=st.rfiPop;if(!mode)return;const open=shown.filter(x=>x.type==='rfi'&&x.status!=='Done');const late=open.filter(rfiLate);const list=(mode==='late'?late:open).slice().sort((a,b)=>(rfiLate(b)-rfiLate(a))||String(a.start).localeCompare(String(b.start)));
+    const why=x=>{const d=daysBetween(x.start,td);const due=x.row?.due_date;return due&&due<td?`Response was due ${fS(due)} · ${daysBetween(due,td)} day${daysBetween(due,td)===1?'':'s'} ago`:!due&&d>14?`Open ${d} days · no response date set`:due?`Response due ${fS(due)}`:`Open ${d} day${d===1?'':'s'}`};
+    const close=()=>{st.rfiPop=null;overlay('')};
+    overlay(`<div class="panel"><div class="sheet rfipop"><div class="hd"><h2>${mode==='late'?'Late RFIs':'Open RFIs'}</h2><span class="sub">${mode==='late'?'Past the response date, or open more than 14 days with no response date.':'Every RFI still waiting on an answer.'}</span></div>
+      <div class="sec" style="padding-top:8px"><div class="seg" role="tablist"><button type="button" class="${mode==='late'?'on':''}" data-rpm="late">Late (${late.length})</button><button type="button" class="${mode==='all'?'on':''}" data-rpm="all">All open (${open.length})</button></div>
+      ${list.length?`<div class="rplist">${list.map(x=>`<div class="rprow${rfiLate(x)?' late':''}"><div class="rpmain"><div class="rpq"><b>${esc(x.title)}</b></div>
+        <div class="rpmeta">${x.job?esc(jobLabel(x.job))+' · ':''}${x.to?'Sent to '+esc(x.to)+' · ':''}Submitted ${esc(fS(x.start))}${x.who?' · '+esc(x.who):''}</div>
+        <div class="rpwhy">${esc(why(x))}</div>${x.row?.note?`<div class="rpnote">${esc(x.row.note)}</div>`:''}</div>
+        <div class="rpbtns"><button type="button" class="btn red sm" data-rpdone="${esc(x.key)}">✓ Answered</button><button type="button" class="btn ghost sm" data-rpedit="${esc(x.key)}">Edit</button><button type="button" class="lnk" data-rpgo="${esc(x.key)}">Show on look-ahead</button></div></div>`).join('')}</div>`
+        :`<p class="muted" style="margin:14px 0 4px">${mode==='late'?'Nothing late. Every open RFI is inside its response window.':'No open RFIs.'}</p>`}</div>
+      <div class="foot"><span class="grow"></span><button type="button" class="btn ghost" id="rpX">Close</button></div></div></div>`);
+    overlay.onclose=close;$('#rpX').onclick=close;
+    document.querySelectorAll('[data-rpm]').forEach(b=>b.onclick=()=>{st.rfiPop=b.dataset.rpm;rfiPop()});
+    document.querySelectorAll('[data-rpdone]').forEach(b=>b.onclick=async()=>{const x=list.find(y=>y.key===b.dataset.rpdone);if(!x)return;b.disabled=true;b.textContent='Saving…';
+      if(await rfiSave(x,{status:'Done'})){toast('RFI marked answered');render()}else{b.disabled=false;b.textContent='✓ Answered'}});
+    document.querySelectorAll('[data-rpedit]').forEach(b=>b.onclick=()=>{const x=list.find(y=>y.key===b.dataset.rpedit);if(!x)return;st.rfiPop=null;rfiForm(x,nonRfi)});
+    document.querySelectorAll('[data-rpgo]').forEach(b=>b.onclick=()=>{const k=b.dataset.rpgo;close();const btn=[...document.querySelectorAll('[data-rfiedit]')].find(e=>e.dataset.rfiedit===k);const tr=btn&&btn.closest('tr');
+      if(tr){tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('flash');setTimeout(()=>tr.classList.remove('flash'),2200)}})};
+  v.querySelectorAll('[data-rfipop]').forEach(b=>b.onclick=()=>{st.rfiPop=b.dataset.rfipop;rfiPop()});
+  if(st.rfiPop)rfiPop();
   v.querySelectorAll('[data-rfidone]').forEach(b=>b.onclick=async()=>{const x=laFindItem(b.dataset.rfidone,day1,last);if(!x)return;const was=x.status==='Done';if(await rfiSave(x,{status:was?'In progress':'Done'})){toast(was?'RFI reopened':'RFI marked answered');render()}});
   $('#laAdd').onclick=()=>laForm(null);
   v.querySelectorAll('[data-laedit]').forEach(b=>b.onclick=()=>{const x=laFindItem(b.dataset.laedit,day1,last);if(!x)return;
@@ -2413,6 +2446,10 @@ function viewMyLook(v){if(st.lookErr){v.innerHTML=`<div class="sheet"><div class
   const find=k=>mine.find(x=>x.key===k);
   v.querySelectorAll('[data-mlnote]').forEach(b=>b.onclick=()=>{const x=find(b.dataset.mlnote);if(x)noteForm(x)});
   v.querySelectorAll('[data-mlclose]').forEach(b=>b.onclick=()=>{const x=find(b.dataset.mlclose);if(!x)return;confirmBox(`Close out “${x.title}” as done?`,'Close it out',async()=>{if(await postNote(x,{status:'Done'})){toast('Closed out');render()}})})}
+async function rfiSave(x,patch){let error;
+  if(x.dbid)({error}=await sb.from('vdc_lookahead').update(patch).eq('id',x.dbid));
+  else({error}=await sb.from('vdc_lookahead').insert({source_key:x.key,job:x.job||null,title:x.title,team:'bim',start_date:x.start||null,status:x.status==='Done'?'Done':'In progress',responsible:x.uid?[x.uid]:[],...patch}));
+  if(error){toast(error.message);return false}await laReload();return true}
 function rfiForm(x,items){const due=x.row?.due_date||'';const done=x.status==='Done';const rk=x.row?.related_key||'';
   const opts=(items||[]).filter(y=>y.type!=='rfi').sort((a,b)=>(a.job===x.job?0:1)-(b.job===x.job?0:1)||String(a.job).localeCompare(String(b.job))||String(a.title).localeCompare(String(b.title)));
   const keyOf=y=>y.src||y.key;
