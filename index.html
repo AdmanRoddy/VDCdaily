@@ -382,12 +382,11 @@ h2.ladjob small{font-weight:400;font-size:12.5px;color:var(--muted)}
 table.ladtbl{width:100%;border-collapse:collapse;font-size:12.5px}
 table.ladtbl.items{table-layout:fixed}
 table.ladtbl.items th:nth-child(1){width:24%}table.ladtbl.items th:nth-child(2){width:6%}table.ladtbl.items th:nth-child(3){width:12%}
-table.ladtbl.items th:nth-child(4),table.ladtbl.items th:nth-child(5){width:9%}table.ladtbl.items th:nth-child(6){width:10%}table.ladtbl.items th:nth-child(8){width:150px}
+table.ladtbl.items th:nth-child(4),table.ladtbl.items th:nth-child(5){width:8%}table.ladtbl.items th:nth-child(6){width:10%}table.ladtbl.items th:nth-child(8){width:150px}
 table.ladtbl.items.sf th:nth-child(1){width:19%}table.ladtbl.items.sf th:nth-child(2){width:5%}table.ladtbl.items.sf th:nth-child(3){width:10%}
-table.ladtbl.items.sf th:nth-child(4),table.ladtbl.items.sf th:nth-child(5),table.ladtbl.items.sf th:nth-child(6),table.ladtbl.items.sf th:nth-child(7){width:8%}
+table.ladtbl.items.sf th:nth-child(4),table.ladtbl.items.sf th:nth-child(5),table.ladtbl.items.sf th:nth-child(6),table.ladtbl.items.sf th:nth-child(7){width:7.5%}
 table.ladtbl.items.sf th:nth-child(8){width:9%}table.ladtbl.items.sf th:nth-child(10){width:150px}
-table.ladtbl.items.sf td:nth-child(4),table.ladtbl.items.sf td:nth-child(5),table.ladtbl.items.sf td:nth-child(6),table.ladtbl.items.sf td:nth-child(7){white-space:normal!important}
-@media screen and (min-width:1300px){table.ladtbl.items.sf td:nth-child(4),table.ladtbl.items.sf td:nth-child(5),table.ladtbl.items.sf td:nth-child(6),table.ladtbl.items.sf td:nth-child(7){white-space:nowrap!important}}
+table.ladtbl.items.sf td:nth-child(4),table.ladtbl.items.sf td:nth-child(5),table.ladtbl.items.sf td:nth-child(6),table.ladtbl.items.sf td:nth-child(7){white-space:nowrap}
 @media print{table.ladtbl.items.sf th:nth-child(1){width:22%}}table.ladtbl.mlt th:nth-child(1){width:30%}table.ladtbl.mlt th:nth-child(5){width:auto}table.ladtbl.mlt th:nth-child(7){width:120px}
 table.ladtbl.off{table-layout:fixed}table.ladtbl.off th:nth-child(1){width:27%}table.ladtbl.off th:nth-child(2){width:7%}table.ladtbl.off th:nth-child(3),table.ladtbl.off th:nth-child(4){width:16%}
 @media screen and (max-width:720px){table.ladtbl.items,table.ladtbl.off{table-layout:auto}}
@@ -2192,7 +2191,7 @@ function laCollect(day1,last){const td=today();const items=new Map();
   return[...items.values()]}
 function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=document.getElementById('laPage');if(_lp)_lp.textContent=LA_PAGE_CSS;
   const L=st.la;if(!L.at)L.at=weekStart();const day1=weekStart(L.at);const last=addDays(day1,19);const td=today();
-  const fS=d=>{if(!d)return'—';const x=parseD(d);return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}`};
+  const fS=d=>{if(!d)return'—';const x=parseD(d);const far=Math.abs(x-parseD(td))>240*864e5;return `${x.toLocaleDateString(undefined,{weekday:'short'})} ${x.getMonth()+1}/${x.getDate()}${far?'/'+String(x.getFullYear()).slice(2):''}`};
   const hidden=laHidden();const mem=(st.members||[]).filter(m=>m.active&&m.role!=='admin');
   const all=laMerged(day1,last).filter(x=>(!L.team||x.team===L.team||!x.team)&&(!L.job||x.job===L.job)&&(!L.who||x.uid===L.who||(x.uids||[]).includes(L.who)));
   const stale=addDays(day1,-21);
@@ -2213,7 +2212,7 @@ function viewAhead3(v){if(st.openRep&&viewOpen(v,'Look-ahead'))return;const _lp=
   const rfiOpenFor=x=>shown0.filter(y=>y.type==='rfi'&&y.status!=='Done'&&y.row?.related_key&&(y.row.related_key===x.key||y.row.related_key===x.src)).length;
   const typeNote0=x=>x.type==='task'?'Task'+(x.sub?' · '+x.sub:''):x.type==='need'?'Need'+(x.sub?' · '+x.sub.replace(/^From /,'from '):''):x.type==='deliv'?'Deliverable due'+(x.sub?' · '+x.sub:''):x.type==='work'?`In progress · last on a daily ${fS(x.end)}`+(x.sub?' · '+x.sub:''):x.sub;
   const statusTxt=x=>x.status==='Done'?'Done':isLate(x)?'Late':x.type==='work'?(x.status==='On hold'?'On hold':'Working now'):isNow(x)?(x.status&&x.status!=='On track'?x.status:'Underway'):!(x.start||x.end)?'Needs a date':(x.status||'');
-  const typeNote=x=>{let t=typeNote0(x)||'';if(x.lastNote)t=(t?t+' · ':'')+'Update: '+(x.lastNote.author_name||'').split(' ')[0]+' '+new Date(x.lastNote.created_at).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})+': '+(x.lastNote.body.length>110?x.lastNote.body.slice(0,108)+'…':x.lastNote.body);const n0=x.type==='rfi'?0:rfiOpenFor(x);return n0?(t?t+' · ':'')+n0+' open RFI'+(n0>1?'s':''):t};
+  const typeNote=x=>{let t=typeNote0(x)||'';if(x.daily){const dl=`Daily · ${x.daily.who.split(' ')[0]} ${fS(x.daily.date)}: ${x.daily.text}${x.daily.status&&!/^in progress$/i.test(x.daily.status)?' ('+x.daily.status+')':''}`;t=dl+(t?' · '+t:'')}if(x.lastNote)t=(t?t+' · ':'')+'Update: '+(x.lastNote.author_name||'').split(' ')[0]+' '+new Date(x.lastNote.created_at).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})+': '+(x.lastNote.body.length>110?x.lastNote.body.slice(0,108)+'…':x.lastNote.body);const n0=x.type==='rfi'?0:rfiOpenFor(x);return n0?(t?t+' · ':'')+n0+' open RFI'+(n0>1?'s':''):t};
   const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
   const rfiTable=rf=>`<div class="rfihd">RFIs <span class="muted">· ${rf.filter(x=>x.status!=='Done').length} open</span></div><table class="ladtbl rfis"><thead><tr><th>RFI # / question</th><th>Sent to</th><th>Submitted</th><th>Days open</th><th>Response due</th><th>Status</th><th>Goes with</th><th>Note</th><th class="noprint"></th></tr></thead><tbody>${rf.map(x=>{
      const done=x.status==='Done';const dn=done?(x.doneAt?daysBetween(x.start,String(x.doneAt).slice(0,10)):''):daysBetween(x.start,td);const due=x.row?.due_date||'';const gw=rfiGoesWith(x);
@@ -2326,7 +2325,18 @@ function noteForm(x){const ns=x.notes||[];const LS2=['Not started','In progress'
   $('#ntF').onsubmit=e=>{e.preventDefault();save(false)};$('#ntDone').onclick=()=>save(true)}
 
 function laMerged(day1,last){const raw=laCollect(day1,last);const auto=raw.filter(x=>!st.lookKeys.has(x.key));
-  return[...auto,...st.look.map(r=>{const it=lookItem(r);if(it.type==='rfi'){const a=raw.find(y=>y.key===r.source_key);if(a){it.to=a.to;if(!it.who)it.who=a.who}}return it})].map(applyNotes)}
+  return laFold([...auto,...st.look.map(r=>{const it=lookItem(r);if(it.type==='rfi'){const a=raw.find(y=>y.key===r.source_key);if(a){it.to=a.to;if(!it.who)it.who=a.who}}return it})].map(applyNotes))}
+/* building + level from text like "Building C / Level 3", "LVL 2 BUILDING C", "Bldg B L2" (one building and one level only) */
+function laBL(t){t=String(t||'');const bs=[...t.matchAll(/\b(?:bldg|building)\.?\s*([a-z])\b(\s*(?:&|and|,|\/)\s*[a-z]\b)?/gi)];if(bs.length!==1||bs[0][2])return'';
+  const ls=[...t.matchAll(/\b(?:level|lvl|l)\s*-?\s*(\d{1,2})\b/gi)];if(ls.length!==1)return'';return bs[0][1].toUpperCase()+'|'+(+ls[0][1])}
+/* a line from someone's daily about the same job + building + level as a saved look-ahead item becomes that item's progress, not its own row */
+function laFold(list){const saved=list.filter(x=>x.dbid&&x.type!=='rfi'&&x.status!=='Removed').map(x=>({x,bl:laBL(x.title)})).filter(o=>o.bl);if(!saved.length)return list;
+  const gone=new Set();
+  list.forEach(a=>{if(a.dbid||!['work','ahead'].includes(a.type))return;const bl=laBL(a.title);if(!bl)return;
+    const hit=saved.find(o=>o.bl===bl&&o.x.job===a.job);if(!hit)return;gone.add(a.key);const d=hit.x;const when=a.end||a.from||'';
+    if(!d.daily||when>=d.daily.date){d.daily={who:String(a.who||'').split(',')[0],date:when,text:a.sub||a.title,status:a.status||'',rid:a.rid,ruid:a.ruid};if(a.rid){d.rid=a.rid;d.ruid=a.ruid}}
+    (d.folded=d.folded||[]).push(a.key)});
+  return list.filter(a=>!gone.has(a.key))}
 function laFindItem(key,day1,last){return laMerged(day1,last).find(x=>x.key===key)}
 function laForm(x){const mem=(st.members||[]).filter(m=>m.active&&m.role!=='admin');const saved=!!x?.dbid;const isNew=!x;x=x||{team:'',job:'',title:'',start:'',end:'',status:'Not started',sub:'',uids:[]};
   const resp=new Set(saved?x.uids:(x.uids&&x.uids.length?x.uids:(x.uid?[x.uid]:[])));
