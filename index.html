@@ -832,10 +832,11 @@ function render(){tabs();let v=$('#view');$('#abar').innerHTML='';
 /* ---------- inputs ---------- */
 function jobOptions(sel,{any,addNew}={}){const js=Object.values(st.jobs).filter(j=>j.active!==false||j.jobNo===sel).sort((a,b)=>String(a.jobNo).localeCompare(String(b.jobNo),undefined,{numeric:true}));
   return `<option value="">${any?esc(any):'Choose job…'}</option>`+js.map(j=>`<option value="${esc(j.jobNo)}"${j.jobNo===sel?' selected':''}>${esc(j.jobNo)} · ${esc(j.name||'')}</option>`).join('')+(sel&&!st.jobs[jobKey(sel)]?`<option selected value="${esc(sel)}">${esc(sel)}</option>`:'')+(addNew?`<option value="__new">+ Add a job that’s not listed</option>`:'')}
-const EQUIP={tablet:['Adman T110-1','Adman T110-2','Adman T110-3','Adman T110-4','Adman T100-1','Adman T100-2'],unit:['Adman 773 RTS-1','Adman 773 RTS-2','Adman GNSS-1','Adman GNSS-2'],extra:['None (office day)']};
+const EQUIP={tablet:['Adman T110-1','Adman T110-2','Adman T110-3','Adman T110-4','Adman T100-1','Adman T100-2'],unit:['Adman 773 RTS-1','Adman 773 RTS-2','Adman GNSS-1','Adman GNSS-2','Adman GNSS-3'],extra:['None (office day)']};
 function equipList(k){return[...EQUIP[k],...EQUIP.extra]}
+const equipModel=x=>/GNSS/i.test(x)?'R780':'';
 function input(c,val,id){val=val??c.def??'';
-  if(c.t==='list'){const o=typeof c.o==='function'?c.o():(c.o||[]);const all=val&&!o.includes(val)?[val,...o]:o;return `<select id="${id}" data-k="${c.k}"><option value="">Choose…</option>${all.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+  if(c.t==='list'){const o=typeof c.o==='function'?c.o():(c.o||[]);const all=val&&!o.includes(val)?[val,...o]:o;return `<select id="${id}" data-k="${c.k}"><option value="">Choose…</option>${all.map(x=>`<option value="${esc(x)}"${x===val?' selected':''}>${esc(x)}${equipModel(x)?' · '+equipModel(x):''}</option>`).join('')}</select>`}
   if(c.t==='job')return `<select id="${id}" data-k="${c.k}" data-t="job">${jobOptions(val,{addNew:1})}</select>`;
   if(c.t==='sel'||c.t==='yn'){const o=c.t==='yn'?['Yes','No']:c.o;return `<select id="${id}" data-k="${c.k}"><option value=""></option>${o.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c.t==='area')return `<textarea id="${id}" data-k="${c.k}">${esc(val)}</textarea>`;
